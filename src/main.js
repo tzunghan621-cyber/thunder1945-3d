@@ -29,8 +29,12 @@ async function init() {
   const { renderer, scene, camera } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
 
-  // ---- chase cam：機後向前視角，平滑跟隨玩家機 ----
-  const camTarget = new THREE.Vector3();
+  // ---- chase cam：rigid-body 跟隨（零偏擺）----
+  // 平滑焦點 focus 同時驅動鏡頭位置與 lookAt → 鏡頭剛性平移、朝向固定（不斜擺）。
+  // 舊版 lookAt 直接看玩家當前位置，全速移動時鏡頭位置落後但看向點不落後 → 偏擺 ~30°。
+  const focus = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);
+  const camPos = new THREE.Vector3();
+  const lookTarget = new THREE.Vector3();
 
   function update(dt) {
     if (G.state !== 'playing' || G.paused) return;
@@ -38,15 +42,13 @@ async function init() {
     updatePlayer(dt);
   }
 
-function draw() {
-    // chase cam 跟隨（機後向前視角）
-    camTarget.set(
-      player.pos.x + CAMERA.offset.x,
-      player.pos.y + CAMERA.offset.y,
-      player.pos.z + CAMERA.offset.z
-    );
-    camera.position.lerp(camTarget, CAMERA.lerp);
-    camera.lookAt(player.pos.x, player.pos.y, player.pos.z + CAMERA.lookAhead);
+  function draw() {
+    // 平滑焦點跟隨玩家（lag 同時作用於位置與看向點 → 朝向不變）
+    focus.lerp(player.pos, CAMERA.lerp);
+    camPos.copy(focus).add(CAMERA.offset);
+    camera.position.copy(camPos);
+    lookTarget.copy(focus).add(CAMERA.lookAhead);
+    camera.lookAt(lookTarget);
     renderer.render(scene, camera);
     updateUI();
   }

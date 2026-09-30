@@ -7,7 +7,7 @@
 // 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
 export const PLAYER = {
   speed: 2.2,          // 移動速度（world units / frame）
-  bounds: { xMin: -18, xMax: 18, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
+  bounds: { xMin: -24, xMax: 24, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
   // 射擊（M2 用）
@@ -23,7 +23,7 @@ export const CAMERA = {
   far: 500,
   offset: { x: 0, y: 6.5, z: -16 }, // 相對玩家機的鏡頭偏移（機尾後上方；-z = 機尾側）
   lookAhead: 6,                    // 鏡頭看向玩家機前方（+z）多遠
-  lerp: 0.15,                      // 跟隨阻尼（0-1，越小越平滑）
+  lerp: 0.4,                       // 跟隨阻尼（0-1，越大越緊；0.4 時全速落後≈3.3 單位，機體不出畫面）
 };
 
 // 世界 / 環境（M5 細化）。
