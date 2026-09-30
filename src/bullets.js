@@ -85,9 +85,18 @@ export function updateBullets(dt) {
     if (b.target) {
       if (G.enemies.includes(b.target)) {
         _desired.copy(b.target.pos).sub(b.pos);
-        if (_desired.lengthSq() > 1) {
+        const d = _desired.length();
+        if (d > 1) {
+          // 超調防護：子彈已衝過目標（速度方向與目標方向成負角）→ 消滅，防繞圈
+          if (b.vel.dot(_desired) < 0) {
+            b.mesh.visible = false;
+            G.bullets.splice(i, 1);
+            continue;
+          }
+          // 近目標降低轉向率（防超調繞圈）
+          const steer = Math.min(1, d / 8);
           _desired.normalize().multiplyScalar(PLAYER.bulletSpeed);
-          b.vel.lerp(_desired, HOMING.turnRate * dt);
+          b.vel.lerp(_desired, HOMING.turnRate * steer * dt);
           b.vel.normalize().multiplyScalar(PLAYER.bulletSpeed);
         }
       } else {
