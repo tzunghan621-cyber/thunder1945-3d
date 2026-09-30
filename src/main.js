@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G } from './game.js';
 import { CAMERA } from './config.js';
 import { updateUI } from './ui.js';
+import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
 function webglAvailable() {

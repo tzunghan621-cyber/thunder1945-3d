@@ -29,6 +29,9 @@ function toScreen(evt) { return { x: evt.clientX, y: evt.clientY }; }
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   for (const t of e.changedTouches) {
+    // 選單/暫停畫面：觸控即開始/繼續（手機無鍵盤 Enter）
+    if (G.state === 'menu') { G.state = 'playing'; continue; }
+    if (G.paused) { G.paused = false; continue; }
     const { x, y } = toScreen(t);
     if (x < window.innerWidth / 2) {
       G.joy.active = true; G.joy.id = t.identifier;
@@ -56,6 +59,12 @@ canvas.addEventListener('touchend', e => {
     }
   }
 }, { passive: false });
+
+// 滑鼠點擊：選單/暫停畫面即開始/繼續
+canvas.addEventListener('click', () => {
+  if (G.state === 'menu') G.state = 'playing';
+  else if (G.paused) G.paused = false;
+});
 
 /** 回傳正規化移動向量 {x, y}（鍵盤 + 觸控搖桿合成）。 */
 export function getMoveVector() {
