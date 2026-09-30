@@ -6,7 +6,7 @@
 
 // 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
 export const PLAYER = {
-  speed: 2.2,          // 移動速度（world units / frame）
+  speed: 1.4,          // 移動速度（world units / frame；2.2 太靈敏，1.4 約 0.6s 橫穿全場）
   bounds: { xMin: -24, xMax: 24, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
@@ -14,6 +14,13 @@ export const PLAYER = {
   bulletSpeed: 14,     // 子彈速度（world units / frame，朝 +z）
   bulletLifetime: 90,  // 子彈生命（幀）
   shootCooldown: [8, 8, 6, 6], // power 0-3 射擊冷卻（幀）
+};
+
+// 導引射擊（M2 現代戰機化）：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
+export const HOMING = {
+  turnRate: 0.65,      // 導引轉向率（每幀 lerp 係數；0.45 在 50 單位內近距離仍差一點橫距，0.65 穩命中）
+  lockConeCos: 0.707,  // 鎖定圓錐 ±45°（cos45°；dot(forward, dir) 需大於此值）
+  lockRange: 120,      // 最大鎖定距離
 };
 
 // 鏡頭（chase cam：機後向前視角）。

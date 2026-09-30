@@ -100,6 +100,8 @@ async function init() {
   if (new URLSearchParams(location.search).has('debug')) {
     window.__G = G;
     window.__player = player;
+    const bl = await import('./bullets.js');
+    window.__findLock = bl.findLockTarget;
   }
 }
 
