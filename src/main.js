@@ -35,6 +35,7 @@ async function init() {
   const focus = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);
   const camPos = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
+  const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead); // 數字不能直接 add（會 NaN）
 
   function update(dt) {
     if (G.state !== 'playing' || G.paused) return;
@@ -47,7 +48,7 @@ async function init() {
     focus.lerp(player.pos, CAMERA.lerp);
     camPos.copy(focus).add(CAMERA.offset);
     camera.position.copy(camPos);
-    lookTarget.copy(focus).add(CAMERA.lookAhead);
+    lookTarget.copy(focus).add(lookOffset);
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);
     updateUI();
