@@ -52,7 +52,7 @@ export const ENEMIES = {
   strafe: {
     hp: 2,
     score: 100,
-    speed: 0.9,          // 朝 -z 推進速度（world units / frame）
+    speed: 0.5,          // 朝 -z 推進速度（world units / frame；0.9 太快，0.5 讓玩家有反應時間）
     hitboxRadius: 1.0,
     spawnZ: 140,         // 進場 z（玩家前方遠處）
     despawnZ: -40,       // 過頭後 despawn

@@ -49,7 +49,45 @@ export function updateParticles(dt) {
   }
 }
 
+// ---- 拖尾（飛彈尾焰）：獨立小池、無重力、短命、ring buffer 覆蓋最舊 ----
+const TRAIL_MAX = 256;
+const trailPool = [];
+const tGeo = new THREE.SphereGeometry(0.4, 6, 6);
+for (let i = 0; i < TRAIL_MAX; i++) {
+  const m = new THREE.Mesh(tGeo, new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true }));
+  m.visible = false;
+  scene.add(m);
+  trailPool.push({ mesh: m, pos: new THREE.Vector3(), life: 0, maxLife: 1 });
+}
+let tCursor = 0;
+
+/** 噴一顆拖尾粒子（飛彈每幀呼叫）。 */
+export function spawnTrail(x, y, z, color) {
+  const p = trailPool[tCursor];
+  tCursor = (tCursor + 1) % TRAIL_MAX;
+  p.pos.set(x, y, z);
+  p.life = p.maxLife = 14 + Math.random() * 8;
+  p.mesh.position.copy(p.pos);
+  p.mesh.material.color.setHex(color);
+  p.mesh.material.opacity = 1;
+  p.mesh.visible = true;
+}
+
+/** 更新拖尾。dt 為幀單位。 */
+export function updateTrails(dt) {
+  for (const p of trailPool) {
+    if (!p.mesh.visible) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.mesh.visible = false; continue; }
+    p.mesh.material.opacity = p.life / p.maxLife;
+    // 尾焰微微膨脹
+    const s = 1 + (1 - p.life / p.maxLife) * 0.8;
+    p.mesh.scale.setScalar(s);
+  }
+}
+
 /** 重置。 */
 export function resetParticles() {
   for (const p of pool) p.mesh.visible = false;
+  for (const p of trailPool) { p.mesh.visible = false; p.mesh.scale.setScalar(1); }
 }

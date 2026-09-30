@@ -10,7 +10,7 @@ import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies } from './enemies.js';
 import { checkCollisions } from './collisions.js';
-import { updateParticles, resetParticles } from './particles.js';
+import { updateParticles, resetParticles, updateTrails } from './particles.js';
 import { tryFireMissile, updatePlayerTimers } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
@@ -52,6 +52,7 @@ async function init() {
     updateEnemies(dt);
     checkCollisions();
     updateParticles(dt);
+    updateTrails(dt);
   }
 
   function draw() {
