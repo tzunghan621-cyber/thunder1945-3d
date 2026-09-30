@@ -7,7 +7,10 @@
 
 ## 狀態
 
-M0 規劃完成（見 `docs/GDD.md`）。M1 起開始開發。
+M1 完成（2026-09-30）：3D 骨架 + chase cam + 玩家機可移動 + 渲染迴圈，已上線 Vercel（https://thunder3d-zeta.vercel.app）。
+- 修正：chase cam 鏡頭擺錯邊（+z→-z 機尾後）、左右反（x 反號）、全速偏擺（rigid-body 跟隨）、NaN 崩潰（lookOffset Vector3）。
+- 自測工具：`tools/cdp.mjs`（headless 無 GPU，用 Chrome SwiftShader 軟體渲染 + CDP 按鍵/觸控/截圖）。
+M2 起：射擊 + 子彈 + 1 種敵機 + 3D 球碰撞。
 
 ## 架構原則
 
