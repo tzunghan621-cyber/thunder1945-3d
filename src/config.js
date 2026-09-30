@@ -33,6 +33,27 @@ export const WORLD = {
   fog: { color: 0x0a1428, near: 30, far: 220 },
 };
 
+// 子彈（M2）。
+export const BULLET = {
+  radius: 0.25,        // 碰撞球半徑
+  length: 1.0,         // 視覺模型長度（沿 z）
+  maxCount: 64,        // 子彈池上限
+};
+
+// 敵機（M2 先 1 種 strafe；M3a 擴 3 種）。
+export const ENEMIES = {
+  strafe: {
+    hp: 2,
+    score: 100,
+    speed: 0.9,          // 朝 -z 推進速度（world units / frame）
+    hitboxRadius: 1.0,
+    spawnZ: 140,         // 進場 z（玩家前方遠處）
+    despawnZ: -40,       // 過頭後 despawn
+    xRange: 16,          // 生成 x 範圍 ±
+    spawnInterval: 110,  // 生成間隔（幀）
+  },
+};
+
 // 高紀錄 / 存檔 key。
 export const STORAGE_KEY = 'thunder1945_3d_highscore';
 export const SAVE_KEY = 'thunder1945_3d_save';

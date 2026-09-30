@@ -7,6 +7,10 @@ import { G } from './game.js';
 import { CAMERA } from './config.js';
 import { updateUI } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
+import { updateBullets, resetBullets } from './bullets.js';
+import { updateEnemies, resetEnemies } from './enemies.js';
+import { checkCollisions } from './collisions.js';
+import { updateParticles, resetParticles } from './particles.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
 function webglAvailable() {
@@ -41,6 +45,10 @@ async function init() {
     if (G.state !== 'playing' || G.paused) return;
     G.time += dt;
     updatePlayer(dt);
+    updateBullets(dt);
+    updateEnemies(dt);
+    checkCollisions();
+    updateParticles(dt);
   }
 
   function draw() {
@@ -69,6 +77,24 @@ async function init() {
   // 啟動
   G.lastTime = performance.now() / 1000;
   requestAnimationFrame(loop);
+
+  // 重開遊戲（gameover 後 Enter/觸控/點擊）
+  window.__restart = function () {
+    G.state = 'playing';
+    G.score = 0;
+    G.lives = 3;
+    G.level = 1;
+    G.time = 0;
+    G.pPowerLevel = 0;
+    G.pShootTimer = 0;
+    G.pInvincible = 0;
+    G.px = 0; G.py = 8; G.pz = 0;
+    player.pos.set(0, 8, 0);
+    playerModel.group.visible = true;
+    resetBullets();
+    resetEnemies();
+    resetParticles();
+  };
 
   // debug：?debug=1 暴露狀態（沿用前作慣例）
   if (new URLSearchParams(location.search).has('debug')) {

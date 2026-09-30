@@ -9,6 +9,7 @@ import { G } from './game.js';
 import { PLAYER } from './config.js';
 import { getMoveVector } from './input.js';
 import { scene } from './three-setup.js';
+import { fireBullet } from './bullets.js';
 
 // ---- 程序化幾何：二戰戰機（fuselage + 機翼 + 尾翼），朝 +z（前方）----
 function buildFighter() {
@@ -68,4 +69,20 @@ export function updatePlayer(dt) {
 
   // 視覺模型跟隨
   playerModel.group.position.copy(player.pos);
+
+  // ---- 射擊（自動朝前，M2）----
+  if (G.pShootTimer > 0) G.pShootTimer -= dt;
+  const cd = PLAYER.shootCooldown[G.pPowerLevel] || PLAYER.shootCooldown[0];
+  if (G.pShootTimer <= 0) {
+    fireBullet();
+    G.pShootTimer = cd;
+  }
+
+  // ---- 無敵期（倒數 + 閃爍）----
+  if (G.pInvincible > 0) {
+    G.pInvincible -= dt;
+    playerModel.group.visible = Math.floor(G.pInvincible / 4) % 2 === 0; // 每 4 幀閃
+  } else {
+    playerModel.group.visible = true;
+  }
 }

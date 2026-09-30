@@ -10,7 +10,12 @@
 M1 完成（2026-09-30）：3D 骨架 + chase cam + 玩家機可移動 + 渲染迴圈，已上線 Vercel（https://thunder3d-zeta.vercel.app）。
 - 修正：chase cam 鏡頭擺錯邊（+z→-z 機尾後）、左右反（x 反號）、全速偏擺（rigid-body 跟隨）、NaN 崩潰（lookOffset Vector3）。
 - 自測工具：`tools/cdp.mjs`（headless 無 GPU，用 Chrome SwiftShader 軟體渲染 + CDP 按鍵/觸控/截圖）。
-M2 起：射擊 + 子彈 + 1 種敵機 + 3D 球碰撞。
+M2 完成（2026-09-30）：射擊 + 子彈 + strafe 敵機 + 3D 球碰撞 + 爆炸粒子 + gameover 重開。
+- 子彈：object pool（64）、自動朝前射擊（+z）、lifetime 消滅。
+- 敵機：strafe 型（+z 遠處生成、-z 推進、過頭 despawn），程序化幾何（紅褐色）。
+- 碰撞：sphere-sphere（hitbox 與視覺模型分離）；子彈 vs 敵機、玩家 vs 敵機（無敵期 1.5s + 閃爍）。
+- 驗證：CDP 實測（子彈命中 +100 分、敵機消失、玩家被撞扣命 + 無敵期觸發）。
+M3a 起：wave 系統 + 3 種敵機。
 
 ## 架構原則
 
@@ -42,28 +47,29 @@ vercel          # 或 vercel --prod
 ## 結構
 
 ```
-index.html          # 入口薄殼（M1）
+index.html          # 入口薄殼
 sw.js               # Service Worker（離線快取，M6）
 src/
-  main.js           # 遊戲迴圈、Three.js scene/renderer（M1）
-  camera.js         # chase cam（M1）
-  models.js         # 模型抽象層（程序化 ↔ GLTF）
-  player.js         # 3D 機體 + 移動盒
-  enemies.js        # 3D 模型 + 軌跡
-  bullets.js        # 3D 速度向量
-  collisions.js     # 3D 球碰撞
-  waves.js          # 波次排程
-  powerups.js       # 道具
-  effects.js        # 3D 粒子/爆炸
-  environment.js    # 3D 海/天/島
-  audio.js          # WebAudio SFX + 音樂
+  main.js           # 遊戲迴圈、Three.js scene/renderer、chase cam、重開（M1+）
+  three-setup.js    # renderer/scene/燈光/海面/格線（M1）
+  player.js         # 玩家機模型 + 移動 + 射擊 + 無敵（M1+M2）
+  enemies.js        # 敵機模型 + 生成/推進/despawn（M2）
+  bullets.js        # 子彈 object pool（M2）
+  collisions.js     # 3D 球碰撞（M2）
+  particles.js      # 爆炸粒子（M2）
   input.js          # 鍵盤 + 觸控
-  ui.js             # HUD
-  config.js         # 所有可調參數 + ENEMIES + LEVELS + CAMERA
-  utils.js          # 共用數學/storage
+  ui.js             # HUD + 選單/gameover overlay
+  config.js         # 所有可調參數 + ENEMIES + CAMERA
+  game.js           # 共享狀態 G + storage helper
+  waves.js          # 波次排程（M3a）
+  powerups.js       # 道具（M4）
+  environment.js    # 3D 海/天/島細化（M5）
+  audio.js          # WebAudio SFX + 音樂（M5）
+  state.js          # 完整狀態機 + 存檔（M3+）
 assets/
   models/           # GLTF 模型（M7，可選）
+tools/
+  cdp.mjs           # headless 自測 harness（SwiftShader + CDP）
 docs/
   GDD.md            # 遊戲設計文件
-  roadmap.md        # 里程碑
 ```
