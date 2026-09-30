@@ -17,9 +17,9 @@ const _zAxis = new THREE.Vector3(0, 0, 1);
 
 // ---- 子彈池（預建 maxCount 個 mesh，hidden 待用）----
 const pool = [];
-const bulletGeo = new THREE.CylinderGeometry(0.3, 0.3, BULLET.length * 1.6, 6);
+const bulletGeo = new THREE.CylinderGeometry(0.35, 0.35, BULLET.length * 1.8, 6);
 bulletGeo.rotateX(Math.PI / 2); // 圓柱預設沿 y，旋轉成沿 z
-const bulletMat = new THREE.MeshBasicMaterial({ color: 0xfff088 });
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffff88 });
 
 for (let i = 0; i < BULLET.maxCount; i++) {
   const m = new THREE.Mesh(bulletGeo, bulletMat);
@@ -116,8 +116,9 @@ export function updateBullets(dt) {
     // 子彈朝向速度方向（導引彎軌視覺）
     _dir.copy(b.vel).normalize();
     b.mesh.quaternion.setFromUnitVectors(_zAxis, _dir);
-    // 拖尾：機尾（速度反方向）噴尾焰
-    spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xffaa44);
+    // 拖尾：機尾（速度反方向）噴尾焰（每幀 2 顆，手機看得見）
+    spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xffcc55);
+    spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xff8833);
   }
 
   // reticle：跟隨當前鎖定目標

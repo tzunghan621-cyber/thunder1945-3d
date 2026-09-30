@@ -52,7 +52,7 @@ export function updateParticles(dt) {
 // ---- 拖尾（飛彈尾焰）：獨立小池、無重力、短命、ring buffer 覆蓋最舊 ----
 const TRAIL_MAX = 256;
 const trailPool = [];
-const tGeo = new THREE.SphereGeometry(0.4, 6, 6);
+const tGeo = new THREE.SphereGeometry(0.8, 6, 6);
 for (let i = 0; i < TRAIL_MAX; i++) {
   const m = new THREE.Mesh(tGeo, new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true }));
   m.visible = false;
@@ -66,10 +66,11 @@ export function spawnTrail(x, y, z, color) {
   const p = trailPool[tCursor];
   tCursor = (tCursor + 1) % TRAIL_MAX;
   p.pos.set(x, y, z);
-  p.life = p.maxLife = 14 + Math.random() * 8;
+  p.life = p.maxLife = 20 + Math.random() * 10;
   p.mesh.position.copy(p.pos);
   p.mesh.material.color.setHex(color);
   p.mesh.material.opacity = 1;
+  p.mesh.scale.setScalar(1);
   p.mesh.visible = true;
 }
 
