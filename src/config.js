@@ -1,0 +1,38 @@
+// ============================================================
+//  config.js — 所有可調參數（3D 版）。
+//  座標慣例：x=左右, y=上下, z=前後（+z = 玩家機前方 / 前進方向）。
+//  世界捲動：玩家機 z 固定於 0，世界/敵機/海面朝 -z 推進。
+// ============================================================
+
+// 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
+export const PLAYER = {
+  speed: 2.2,          // 移動速度（world units / frame）
+  bounds: { xMin: -18, xMax: 18, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
+  z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
+  hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
+  // 射擊（M2 用）
+  bulletSpeed: 14,     // 子彈速度（world units / frame，朝 +z）
+  bulletLifetime: 90,  // 子彈生命（幀）
+  shootCooldown: [8, 8, 6, 6], // power 0-3 射擊冷卻（幀）
+};
+
+// 鏡頭（chase cam：機後向前視角）。
+export const CAMERA = {
+  fov: 70,
+  near: 0.1,
+  far: 500,
+  offset: { x: 0, y: 6.5, z: 16 }, // 相對玩家機的鏡頭偏移（後上方）
+  lookAhead: 6,                    // 鏡頭看向玩家機前方多遠
+  lerp: 0.15,                      // 跟隨阻尼（0-1，越小越平滑）
+};
+
+// 世界 / 環境（M5 細化）。
+export const WORLD = {
+  seaY: 0,        // 海面高度
+  scrollSpeed: 1.2, // 世界朝 -z 推進速度（world units / frame）
+  fog: { color: 0x0a1428, near: 30, far: 220 },
+};
+
+// 高紀錄 / 存檔 key。
+export const STORAGE_KEY = 'thunder1945_3d_highscore';
+export const SAVE_KEY = 'thunder1945_3d_save';

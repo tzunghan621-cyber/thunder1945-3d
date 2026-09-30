@@ -1,0 +1,71 @@
+// ============================================================
+//  player.js — 玩家機（3D）。
+//  模型抽象層：buildFighter() 回傳程序化幾何 Object3D；
+//  之後換 GLTF 只改此處（getMesh() 回傳 GLTFLoader 載入的 Object3D），
+//  遊戲邏輯（移動/碰撞）只依賴 pos + hitbox，不碰視覺模型。
+// ============================================================
+import * as THREE from 'three';
+import { G } from './game.js';
+import { PLAYER } from './config.js';
+import { getMoveVector } from './input.js';
+import { scene } from './three-setup.js';
+
+// ---- 程序化幾何：二戰戰機（fuselage + 機翼 + 尾翼），朝 +z（前方）----
+function buildFighter() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5a6e4a, roughness: 0.6, metalness: 0.2 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: 0x4a5e3a, roughness: 0.6, metalness: 0.2 });
+
+  // 機身（沿 z 軸，nose 朝 +z）
+  const fuselage = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 3.2), bodyMat);
+  g.add(fuselage);
+  // 機頭（cone 朝 +z）
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.2, 12), bodyMat);
+  nose.rotation.x = Math.PI / 2; // cone 預設朝 +y，旋轉朝 +z
+  nose.position.z = 2.2;
+  g.add(nose);
+  // 機翼（左右）
+  const wingGeo = new THREE.BoxGeometry(4.5, 0.12, 1.1);
+  const wing = new THREE.Mesh(wingGeo, wingMat);
+  wing.position.set(0, 0, 0.2);
+  g.add(wing);
+  // 尾翼（垂直）
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.9), wingMat);
+  tail.position.set(0, 0.4, -1.4);
+  g.add(tail);
+  // 水平尾翼
+  const htail = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.7), wingMat);
+  htail.position.set(0, 0, -1.5);
+  g.add(htail);
+  return g;
+}
+
+// ---- 玩家模型（可替換層）----
+export const playerModel = {
+  group: buildFighter(),
+  getMesh() { return this.group; }, // 未來：回傳 GLTFLoader 載入的 Object3D
+};
+scene.add(playerModel.group);
+
+// ---- 玩家狀態（世界座標）----
+export const player = {
+  pos: new THREE.Vector3(G.px, G.py, G.pz),
+  forward: new THREE.Vector3(0, 0, 1), // +z = 前進方向（自動朝前射擊用）
+  hitboxRadius: PLAYER.hitboxRadius,
+};
+
+/** 讀輸入並移動玩家機（x/y 平面，z 固定）。dt 為幀單位。 */
+export function updatePlayer(dt) {
+  const mv = getMoveVector();
+  player.pos.x += mv.x * G.pSpeed * dt;
+  player.pos.y += mv.y * G.pSpeed * dt;
+  player.pos.x = Math.max(PLAYER.bounds.xMin, Math.min(PLAYER.bounds.xMax, player.pos.x));
+  player.pos.y = Math.max(PLAYER.bounds.yMin, Math.min(PLAYER.bounds.yMax, player.pos.y));
+  player.pos.z = PLAYER.z; // 鎖 z
+
+  // 同步回 G（供 HUD / 碰撞 / 子彈使用）
+  G.px = player.pos.x; G.py = player.pos.y; G.pz = player.pos.z;
+
+  // 視覺模型跟隨
+  playerModel.group.position.copy(player.pos);
+}

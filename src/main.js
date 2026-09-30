@@ -1,0 +1,76 @@
+// ============================================================
+//  main.js — 遊戲迴圈（Three.js render loop）+ 狀態切換（M1 最小）。
+//  dt 正規化到 60fps 幀單位，cap 3x 防 spiral of death。
+// ============================================================
+import * as THREE from 'three';
+import { G } from './game.js';
+import { CAMERA } from './config.js';
+import { updateUI } from './ui.js';
+
+// WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
+function webglAvailable() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch { return false; }
+}
+function showWebGLFallback() {
+  const el = document.getElementById('menu');
+  if (el) {
+    el.style.display = 'block';
+    el.innerHTML = '此裝置不支援 WebGL<br><span style="font-size:14px">雷電1945 3D 需要 WebGL 才能渲染 3D 場景<br>請改用支援 WebGL 的瀏覽器</span>';
+  }
+}
+
+async function init() {
+  if (!webglAvailable()) { showWebGLFallback(); return; }
+  // WebGL 可用才載入 3D 模組（three-setup 在 module 頂層建立 renderer）
+  const { renderer, scene, camera } = await import('./three-setup.js');
+  const { player, updatePlayer } = await import('./player.js');
+
+  // ---- chase cam：機後向前視角，平滑跟隨玩家機 ----
+  const camTarget = new THREE.Vector3();
+
+  function update(dt) {
+    if (G.state !== 'playing' || G.paused) return;
+    G.time += dt;
+    updatePlayer(dt);
+  }
+
+function draw() {
+    // chase cam 跟隨（機後向前視角）
+    camTarget.set(
+      player.pos.x + CAMERA.offset.x,
+      player.pos.y + CAMERA.offset.y,
+      player.pos.z + CAMERA.offset.z
+    );
+    camera.position.lerp(camTarget, CAMERA.lerp);
+    camera.lookAt(player.pos.x, player.pos.y, player.pos.z + CAMERA.lookAhead);
+    renderer.render(scene, camera);
+    updateUI();
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const t = now / 1000;
+    let dtr = (t - G.lastTime) * 60; // 幀單位
+    G.lastTime = t;
+    if (dtr > 3) dtr = 3;            // cap 3x 防 spiral of death
+    if (dtr < 0) dtr = 0;
+    G.dt = dtr;
+    update(dtr);
+    draw();
+  }
+
+  // 啟動
+  G.lastTime = performance.now() / 1000;
+  requestAnimationFrame(loop);
+
+  // debug：?debug=1 暴露狀態（沿用前作慣例）
+  if (new URLSearchParams(location.search).has('debug')) {
+    window.__G = G;
+    window.__player = player;
+  }
+}
+
+init();

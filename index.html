@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>雷電1945 3D - Thunder 1945 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #ui {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; font-family: 'Courier New', monospace; color: #fff;
+    z-index: 10;
+  }
+  #hud { position: absolute; top: 8px; left: 10px; font-size: 14px; line-height: 1.5; text-shadow: 0 0 4px #000; }
+  #menu {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 22px; text-align: center; text-shadow: 0 0 8px #000; line-height: 1.6;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div id="hud"></div>
+  <div id="menu"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
