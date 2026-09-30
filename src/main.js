@@ -11,6 +11,7 @@ import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles } from './particles.js';
+import { tryFireMissile, updatePlayerTimers } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
 function webglAvailable() {
@@ -45,6 +46,8 @@ async function init() {
     if (G.state !== 'playing' || G.paused) return;
     G.time += dt;
     updatePlayer(dt);
+    updatePlayerTimers(dt);
+    if (G.fireQueued) { tryFireMissile(); G.fireQueued = false; }
     updateBullets(dt);
     updateEnemies(dt);
     checkCollisions();

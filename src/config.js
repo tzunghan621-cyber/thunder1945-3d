@@ -10,10 +10,10 @@ export const PLAYER = {
   bounds: { xMin: -24, xMax: 24, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
-  // 射擊（M2 用）
-  bulletSpeed: 14,     // 子彈速度（world units / frame，朝 +z）
-  bulletLifetime: 90,  // 子彈生命（幀）
-  shootCooldown: [8, 8, 6, 6], // power 0-3 射擊冷卻（幀）
+  // 射擊（M2.6 飛彈式：手動發射 + 冷卻）
+  bulletSpeed: 11,     // 飛彈速度（比子彈慢，飛彈感）
+  bulletLifetime: 90,  // 飛彈生命（幀）
+  missileCooldown: 30, // 發射冷卻（幀，0.5s）
 };
 
 // 導引射擊（M2 現代戰機化）：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。

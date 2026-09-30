@@ -6,11 +6,16 @@ import { G } from './game.js';
 
 const JOY_RADIUS = 60; // 觸控搖桿半徑（px）
 
+// ---- 輸入 flag（main.js 每幀讀）----
+// fireQueued：本幀有發射請求（空白鍵 / 觸右半屏），main.js 讀完清掉。
+// 用 flag 而非直接 import player.js，避免循環 import。
+
 window.addEventListener('keydown', e => {
   G.keys[e.key] = true;
   if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
   if (e.key === 'Enter' && G.state === 'gameover') { if (window.__restart) window.__restart(); }
+  if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireQueued = true; // 飛彈發射
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
   }
@@ -38,6 +43,9 @@ canvas.addEventListener('touchstart', e => {
     if (x < window.innerWidth / 2) {
       G.joy.active = true; G.joy.id = t.identifier;
       G.joy.bx = x; G.joy.by = y; G.joy.dx = 0; G.joy.dy = 0;
+    } else {
+      // 右半屏：飛彈發射
+      G.fireQueued = true;
     }
   }
 }, { passive: false });

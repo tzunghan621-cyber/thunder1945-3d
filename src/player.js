@@ -69,19 +69,23 @@ export function updatePlayer(dt) {
 
   // 視覺模型跟隨
   playerModel.group.position.copy(player.pos);
+}
 
-  // ---- 射擊（自動朝前，M2）----
+// ---- 射擊（M2.6 飛彈式：手動發射 + 冷卻）----
+// 觸發來源：空白鍵 / 觸控右半屏。冷卻中不發。
+export function tryFireMissile() {
+  if (G.pShootTimer > 0) return false;
+  fireBullet();
+  G.pShootTimer = PLAYER.missileCooldown;
+  return true;
+}
+
+/** 每幀：冷卻倒數 + 無敵閃爍。dt 為幀單位。 */
+export function updatePlayerTimers(dt) {
   if (G.pShootTimer > 0) G.pShootTimer -= dt;
-  const cd = PLAYER.shootCooldown[G.pPowerLevel] || PLAYER.shootCooldown[0];
-  if (G.pShootTimer <= 0) {
-    fireBullet();
-    G.pShootTimer = cd;
-  }
-
-  // ---- 無敵期（倒數 + 閃爍）----
   if (G.pInvincible > 0) {
     G.pInvincible -= dt;
-    playerModel.group.visible = Math.floor(G.pInvincible / 4) % 2 === 0; // 每 4 幀閃
+    playerModel.group.visible = Math.floor(G.pInvincible / 4) % 2 === 0;
   } else {
     playerModel.group.visible = true;
   }

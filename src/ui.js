@@ -8,11 +8,12 @@ const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
 
 export function updateUI() {
+  const cd = G.pShootTimer > 0 ? 'CD' : 'RDY';
   hudEl.textContent =
-    `SCORE ${G.score}\nLIVES ${Math.max(0, G.lives)}  PWR ${G.pPowerLevel}`;
+    `SCORE ${G.score}\nLIVES ${Math.max(0, G.lives)}  MISSILE ${cd}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = '雷電1945 3D<br><span style="font-size:14px">M2 — 觸控 / Enter 開始<br>自動朝前射擊，擊落敵機得分</span>';
+    menuEl.innerHTML = '雷電1945 3D<br><span style="font-size:14px">M2.6 飛彈式 — 觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>';
   } else if (G.state === 'gameover') {
     menuEl.style.display = 'block';
     menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重開</span>`;
