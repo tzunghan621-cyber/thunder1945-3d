@@ -1,0 +1,105 @@
+# GDD — 雷電1945 3D（Thunder 1945 3D）
+
+> 版本 v0.1（M0 規劃階段，隨開發持續更新）
+> 前作：`C:\Users\USER\ClaudeCode\thunder1945`（2D Canvas，已上線 Vercel）
+
+## 定位
+
+雷電1945 的 3D 進化版。二戰風格射擊，但機體/地形/特效改為 3D。
+核心體驗沿用前作：**駕駛盟軍戰機擊退一波波敵機，擊落關卡 Boss**。
+
+## 與 2D 前作的關鍵差異
+
+| 面向 | 2D 前作 | 3D 本作 |
+|---|---|---|
+| 渲染 | Canvas 2D | Three.js（WebGL） |
+| 視角 | 俯視 | **機後向前視角（chase cam）**，鏡頭在飛機後上方朝前看 |
+| 素材 | 2D sprite | **程序化幾何**起步，架構可換 **GLTF 外部模型** |
+| 座標 | 2D (x,y) | 3D 世界座標 (x=左右, y=上下, z=前後) |
+| 碰撞 | AABB + 空間格網 | 3D 球/AABB（sphere）碰撞，hitbox 與視覺模型分離 |
+| 玩法骨架 | wave/boss/powerup/火力曲線/6 關 | **沿用**（3D 化） |
+
+## 架構原則（重要）
+
+1. **遊戲邏輯全走世界座標（world-space）**：玩家機/敵機/子彈/碰撞皆用 3D 座標，與鏡頭無關。
+2. **鏡頭獨立一層**（`camera.js`）：只負責 Three.js 鏡頭擺放與朝向。目前只做 chase cam 一種（不做俯視）。
+3. **模型抽象層**（`models.js`）：每個機體/敵機/艦船 = 一個「模型物件」，對外只暴露 `getMesh()`（可渲染 Object3D）與 `hitbox`（碰撞用）。
+   - 現階段：`getMesh()` 回傳程序化幾何組裝的 Object3D。
+   - 未來：改成 GLTFLoader 載入的 Object3D，**只改 `models.js` 一層**，player/enemies/collisions 零改動。
+4. **碰撞盒與視覺模型分離**：碰撞用簡易球/盒，視覺模型可任意複雜。換 GLTF 時碰撞邏輯零影響。
+
+## 視角（chase cam）
+
+- 鏡頭位置：玩家機後上方（`player.pos + (0, +h, +d)`），h=高度偏移、d=後退距離。
+- 鏡頭朝向：朝玩家機前方（+z 方向，即前進方向）。
+- 平滑跟隨：鏡頭位置 lerp 跟隨玩家，避免震動。
+- 參數集中於 `config.js`（`CAMERA` 區塊）。
+
+## 玩家
+
+- 機體：Hawker Tempest（程序化幾何拼裝，後續可換 GLTF）
+- 生命：3（上限 5）
+- 火力：power level 0-3（單發 → 雙發 → 三發 → 四發）
+- 炸彈：3 發（上限 5），清場 + 全場傷害
+- 暫時增益：shield（10s）、spread（10s 五向彈）
+- 接關：命數歸零可無限接關（CONTINUE 倒數 10 秒，本關重開、保留分數）
+
+## 敵機（沿用前作 15 種，3D 化）
+
+- 空中（與玩家機碰撞）：small / medium / large / kamikaze / sweeper / sniper / weaver / shielded / bomber / boss
+- 海軍（不與玩家機碰撞，可被子彈擊中）：destroyer / cruiser / submarine / battleship / carrier
+- 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊。
+
+## 關卡系統（沿用前作 6 關太平洋戰役）
+
+- 太平洋巡邏→珊瑚海→中途島→瓜達卡納爾→萊特灣→沖繩決戰
+- 每關：簡介畫面 → 波次腳本（`waves.js`）→ 關卡 boss → 任務完成
+- 各關：環境色調（`environment.js` 海/天/島）+ 8-bit 主題音樂
+- 起步 scope：**先 1 關 + 3~5 種敵機 + 1 boss 跑通**，再擴 6 關。
+
+## 計分 / 道具 / 操作
+
+- 計分、combo multiplier、道具掉落（P/B/♥/S/W）：沿用前作。
+- 操作：鍵盤 WASD/方向鍵移動 + 自動朝前射擊 + B 炸彈 + P/ESC 暫停；觸控浮動搖桿 + 右半屏射擊 + BOMB。
+- **不引入滑鼠瞄準**（沿用前作輸入邏輯）。
+
+## 技術
+
+- Three.js + **importmap（無 build）**，純靜態，Vercel CDN 部署（零 serverless、零伺服器 CPU）。
+- ES module，無框架。
+- dt 正規化到 60fps，cap 3x 防 spiral of death。
+- 高紀錄 / 重整續玩：localStorage。
+- 離線快取：Service Worker（沿用前作 `sw.js` 模式）。
+- 碰撞：3D 球碰撞（sphere-sphere），hitbox 與視覺模型分離。
+
+## 模組規劃（一模組一做，沿用雷電1945 節奏）
+
+| 模組 | 對應前作 | 3D 差異 |
+|---|---|---|
+| `main.js` | main.js | 加 Three.js scene/renderer/loop |
+| `camera.js` | （無） | **新增**：chase cam |
+| `models.js` | （無） | **新增**：模型抽象層（程序化 ↔ GLTF 可替換）+ hitbox 分離 |
+| `player.js` | player.js | 3D 機體 + 3D 移動盒 |
+| `enemies.js` | enemies.js | 3D 模型 + 3D 軌跡 |
+| `bullets.js` | bullets.js | 3D 速度向量 |
+| `collisions.js` | collisions.js | 3D 球碰撞（用 hitbox） |
+| `waves.js` | waves.js | 3D 生成點 |
+| `powerups.js` | powerups.js | 3D 道具 |
+| `effects.js` | effects.js | 3D 粒子/爆炸 |
+| `environment.js` | terrain.js | 3D 海/天/島捲動 |
+| `audio.js` | audio.js | 幾乎直接搬 |
+| `input.js` | input.js | 幾乎直接搬（鍵盤/觸控）直接搬 |
+| `ui.js` | ui.js | HUD 2D overlay（Canvas 或 DOM） |
+| `config.js` | config.js | 沿用 + 3D 參數（CAMERA 等） |
+| `utils.js` | utils.js | 沿用 |
+
+## 里程碑
+
+- **M0**：規劃（本文件）
+- **M1**：3D 骨架 — Three.js scene + chase cam + 玩家機可移動 + 渲染迴圈
+- **M2**：射擊 + 子彈 + 1 種敵機 + 碰撞
+- **M3**：wave 系統 + 3~5 種敵機 + boss
+- **M4**：道具 + 計分 + 特效
+- **M5**：環境（海/天/島）+ 音效
+- **M6**：6 關完整 + 部署 Vercel
+- **M7**：GLTF 模型替換（可選，美化）
