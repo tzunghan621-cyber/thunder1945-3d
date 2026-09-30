@@ -35,6 +35,15 @@
 - 平滑跟隨：鏡頭位置 lerp 跟隨玩家，避免震動。
 - 參數集中於 `config.js`（`CAMERA` 區塊）。
 
+## 3D 化核心決策（2026-09-30 拍板）
+
+1. **世界捲動模型**：玩家機 z 固定，世界/敵機/海面朝玩家推進（-z 方向）；玩家機不沿 z 前進。
+2. **玩家活動範圍**：鎖 z、只在 x/y 平面移動；x/y 邊界框定義於 `config.js`（PLAYER bounds）。
+3. **敵機進場**：從玩家前方 +z 遠處生成、朝 -z 推進、過頭後 despawn（z < 玩家後方閾值）；sweeper 橫掃走 x 向。
+4. **自動朝前射擊**：子彈速度向量 = 玩家 forward（+z）、不隨鏡頭；spread 五向在 XZ 平面扇形散（不偏 y）；子彈用 lifetime 消滅。
+5. **hitbox 數值**：sphere-sphere；玩家 hitbox 半徑小於視覺模型（偏機身，貼 2D 公平感）；各敵機/子彈半徑定義於 `config.js`。
+6. **海軍艦 3D**：海面 y≈0、艦放海面、玩家機 y>0 飛行（最低飛行高度防穿海）；艦 hitbox 不與玩家機碰撞、只被子彈命中。
+
 ## 玩家
 
 - 機體：Hawker Tempest（程序化幾何拼裝，後續可換 GLTF）
@@ -65,7 +74,7 @@
 
 ## 技術
 
-- Three.js + **importmap（無 build）**，純靜態，Vercel CDN 部署（零 serverless、零伺服器 CPU）。
+- Three.js **0.186.1**（鎖死版本，importmap 指向 `https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js`）+ importmap（無 build），純靜態，Vercel CDN 部署（零 serverless、零伺服器 CPU）。
 - ES module，無框架。
 - dt 正規化到 60fps，cap 3x 防 spiral of death。
 - 高紀錄 / 重整續玩：localStorage。
@@ -91,14 +100,18 @@
 | `input.js` | input.js | 幾乎直接搬（鍵盤/觸控）直接搬 |
 | `ui.js` | ui.js | HUD 2D overlay（Canvas 或 DOM） |
 | `config.js` | config.js | 沿用 + 3D 參數（CAMERA 等） |
+| `state.js` | （無） | **新增**：遊戲狀態機（選單/簡介/遊玩/暫停/接關/勝利）+ 存檔（localStorage） |
 | `utils.js` | utils.js | 沿用 |
+
+測試模式（沿用前作）：觀察各敵機 3D 軌跡，M3b 後保留。
 
 ## 里程碑
 
 - **M0**：規劃（本文件）
 - **M1**：3D 骨架 — Three.js scene + chase cam + 玩家機可移動 + 渲染迴圈
 - **M2**：射擊 + 子彈 + 1 種敵機 + 碰撞
-- **M3**：wave 系統 + 3~5 種敵機 + boss
+- **M3a**：wave 系統 + 3 種敵機
+- **M3b**：boss + 剩餘敵機 + 測試模式
 - **M4**：道具 + 計分 + 特效
 - **M5**：環境（海/天/島）+ 音效
 - **M6**：6 關完整 + 部署 Vercel
