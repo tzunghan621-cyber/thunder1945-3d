@@ -66,18 +66,19 @@ canvas.addEventListener('click', () => {
   else if (G.paused) G.paused = false;
 });
 
-/** 回傳正規化移動向量 {x, y}（鍵盤 + 觸控搖桿合成）。 */
+/** 回傳正規化移動向量 {x, y}（鍵盤 + 觸控搖桿合成）。
+ *  注意：chase cam 在 -z 往前看，螢幕右 = 世界 -x，所以 x 要反號。 */
 export function getMoveVector() {
   let dx = 0, dy = 0;
-  if (G.keys['ArrowLeft'] || G.keys['a']) dx = -1;
-  if (G.keys['ArrowRight'] || G.keys['d']) dx = 1;
+  if (G.keys['ArrowLeft'] || G.keys['a']) dx = 1;    // 螢幕左 = 世界 +x
+  if (G.keys['ArrowRight'] || G.keys['d']) dx = -1;  // 螢幕右 = 世界 -x
   if (G.keys['ArrowUp'] || G.keys['w']) dy = 1;
   if (G.keys['ArrowDown'] || G.keys['s']) dy = -1;
   // 觸控搖桿：拖曳向量即移動向量
   const j = G.joy;
   if (j.active) {
     const mag = Math.hypot(j.dx, j.dy);
-    if (mag > 4) { dx = j.dx / mag; dy = -j.dy / mag; } // 螢幕 y 向下 → 世界 y 向上
+    if (mag > 4) { dx = -j.dx / mag; dy = -j.dy / mag; } // 螢幕 x 反號、y 向下→世界向上
   }
   const m = Math.hypot(dx, dy);
   if (m > 1) { dx /= m; dy /= m; }
