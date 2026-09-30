@@ -1,7 +1,9 @@
 // ============================================================
-//  collisions.js — 3D 球碰撞（sphere-sphere）。
+//  collisions.js — 3D 球碰撞。
+//  子彈 vs 敵機用 swept（線段 vs 球）：飛彈 11 單位/幀、碰撞帶
+//  只有 ~2.5 單位，端點判定會跳過（tunneling）→ 用「上一幀→這一幀」
+//  線段判穿。玩家 vs 敵機用端點（玩家慢，不會 tunneling）。
 //  只用 hitbox（pos + radius），不碰視覺模型。
-//  兩類：子彈 vs 敵機、玩家 vs 敵機。
 // ============================================================
 import { G } from './game.js';
 import { killBullet } from './bullets.js';
@@ -9,18 +11,36 @@ import { killEnemy } from './enemies.js';
 import { spawnExplosion } from './particles.js';
 import { player } from './player.js';
 
+/** 線段（a→b）是否穿過以 c 為中心、半徑 r 的球。 */
+function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
+  // 線段向量
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const acx = cx - ax, acy = cy - ay, acz = cz - az;
+  const abLen2 = abx * abx + aby * aby + abz * abz;
+  if (abLen2 < 1e-8) {
+    // 幾乎靜止：退回端點判定
+    const dx = bx - cx, dy = by - cy, dz = bz - cz;
+    return dx * dx + dy * dy + dz * dz < r * r;
+  }
+  // 線段上最接近球心的參數 t（clamp 0-1）
+  let t = (acx * abx + acy * aby + acz * abz) / abLen2;
+  t = Math.max(0, Math.min(1, t));
+  const px = ax + abx * t, py = ay + aby * t, pz = az + abz * t;
+  const dx = px - cx, dy = py - cy, dz = pz - cz;
+  return dx * dx + dy * dy + dz * dz < r * r;
+}
+
 /** 每幀碰撞檢測。 */
 export function checkCollisions() {
-  // ---- 子彈 vs 敵機 ----
+  // ---- 子彈 vs 敵機（swept：防高速跳過）----
   for (let i = G.bullets.length - 1; i >= 0; i--) {
     const b = G.bullets[i];
+    const p = b.prev || b.pos; // 上一幀位置（首幀 = 當前）
     for (let j = G.enemies.length - 1; j >= 0; j--) {
       const e = G.enemies[j];
-      const dx = b.pos.x - e.pos.x;
-      const dy = b.pos.y - e.pos.y;
-      const dz = b.pos.z - e.pos.z;
       const rr = b.radius + e.radius;
-      if (dx * dx + dy * dy + dz * dz < rr * rr) {
+      if (segHitsSphere(p.x, p.y, p.z, b.pos.x, b.pos.y, b.pos.z,
+                        e.pos.x, e.pos.y, e.pos.z, rr)) {
         killBullet(b);
         e.hp -= 1;
         if (e.hp <= 0) {

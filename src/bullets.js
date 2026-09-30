@@ -105,6 +105,8 @@ export function updateBullets(dt) {
       }
     }
 
+    if (!b.prev) b.prev = b.pos.clone();
+    b.prev.copy(b.pos); // 移動前位置（swept collision 用）
     b.pos.addScaledVector(b.vel, dt);
     b.life -= dt;
     if (b.life <= 0) {
