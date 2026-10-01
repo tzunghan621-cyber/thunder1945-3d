@@ -31,52 +31,59 @@ function buildEnemyMesh(type) {
   return g;
 }
 
-// ---- 生成計時 ----
-let spawnTimer = 0;
+// ---- 生成計時（wave 系統驅動；無 wave 時不生成）----
 
-/** 生成計時 + 更新所有敵機（推進 + despawn）。dt 為幀單位。 */
+/** 更新所有敵機（按型別推進 + despawn）。dt 為幀單位。 */
 export function updateEnemies(dt) {
-  const s = ENEMIES.strafe;
-
-  // 生成
-  spawnTimer += dt;
-  if (spawnTimer >= s.spawnInterval) {
-    spawnTimer = 0;
-    spawnEnemy('strafe');
-  }
-
-  // 推進 + despawn
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
-    e.pos.z -= s.speed * dt; // 朝 -z 推進
+    const s = ENEMIES[e.type];
+    switch (e.type) {
+      case 'strafe':
+        e.pos.z -= s.speed * dt; // 直線推進
+        break;
+      case 'diver': {
+        // 衝鋒：朝玩家 x/y 推進（快）
+        const dx = G.px - e.pos.x, dy = G.py - e.pos.y;
+        const d = Math.hypot(dx, dy) || 1;
+        e.pos.x += (dx / d) * s.speed * dt;
+        e.pos.y += (dy / d) * s.speed * dt;
+        e.pos.z -= s.speed * dt;
+        break;
+      }
+      case 'weaver':
+        e.phase += s.weaveFreq * dt;
+        e.pos.x = e.baseX + Math.sin(e.phase) * s.weaveAmp; // 蛇行
+        e.pos.z -= s.speed * dt;
+        break;
+    }
     e.mesh.position.copy(e.pos);
     if (e.pos.z < s.despawnZ) {
       e.mesh.visible = false;
+      scene.remove(e.mesh);
       G.enemies.splice(i, 1);
     }
   }
 }
 
-/** 生成一架敵機。 */
-export function spawnEnemy(type) {
+/** 生成一架敵機。opts {x, y} 可覆蓋生成位置（wave 腳本用）。 */
+export function spawnEnemy(type, opts = {}) {
   const s = ENEMIES[type];
   const mesh = buildEnemyMesh(type);
-  mesh.visible = false;
-  scene.add(mesh);
+  const x = opts.x !== undefined ? opts.x : (Math.random() * 2 - 1) * s.xRange;
+  const y = opts.y !== undefined ? opts.y : 4 + Math.random() * 10;
   const e = {
     type,
     mesh,
-    pos: new THREE.Vector3(
-      (Math.random() * 2 - 1) * s.xRange,
-      4 + Math.random() * 10, // y 4~14（玩家活動範圍內）
-      s.spawnZ,
-    ),
+    pos: new THREE.Vector3(x, y, s.spawnZ),
+    baseX: x,           // weaver 蛇行中心
+    phase: Math.random() * Math.PI * 2, // weaver 蛇行相位
     hp: s.hp,
     radius: s.hitboxRadius,
     score: s.score,
   };
   mesh.position.copy(e.pos);
-  mesh.visible = true;
+  scene.add(mesh);
   G.enemies.push(e);
   return e;
 }
@@ -98,5 +105,4 @@ export function resetEnemies() {
     scene.remove(e.mesh);
   }
   G.enemies.length = 0;
-  spawnTimer = 0;
 }

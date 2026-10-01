@@ -11,6 +11,7 @@ import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
+import { updateWaves, resetWaves } from './waves.js';
 import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
@@ -47,6 +48,7 @@ async function init() {
     updatePlayer(dt);
     updatePlayerTimers(dt);
     if (G.fireQueued) { tryFireMissile(); G.fireQueued = false; }
+    updateWaves(dt);
     updateBullets(dt);
     updateEnemies(dt);
     checkCollisions();
@@ -79,6 +81,7 @@ async function init() {
 
   // 啟動
   G.lastTime = performance.now() / 1000;
+  resetWaves();
   requestAnimationFrame(loop);
 
   // 重開遊戲（gameover 後 Enter/觸控/點擊）
@@ -95,6 +98,7 @@ async function init() {
     resetPlayer();
     resetBullets();
     resetEnemies();
+    resetWaves();
     resetParticles();
   };
 

@@ -2,6 +2,7 @@
 //  ui.js — HUD + 選單 overlay（DOM，2D 疊在 WebGL 之上）。
 // ============================================================
 import { G } from './game.js';
+import { getWave } from './waves.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
@@ -9,7 +10,7 @@ const menuEl = document.getElementById('menu');
 export function updateUI() {
   const cd = G.pShootTimer > 0 ? 'CD' : 'RDY';
   hudEl.textContent =
-    `SCORE ${G.score}\nLIVES ${Math.max(0, G.lives)}  MISSILE ${cd}`;
+    `SCORE ${G.score}\nLIVES ${Math.max(0, G.lives)}  WAVE ${getWave()}  MISSILE ${cd}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
     menuEl.innerHTML = '雷電1945 3D<br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>';

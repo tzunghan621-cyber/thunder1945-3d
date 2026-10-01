@@ -46,18 +46,73 @@ export const BULLET = {
   maxCount: 64,        // 子彈池上限
 };
 
-// 敵機（先 1 種 strafe；後續擴 3 種）。
+// 敵機（3 種：strafe 直線、diver 衝鋒、weaver 蛇行；後續擴 boss）。
 export const ENEMIES = {
   strafe: {
     hp: 2,
     score: 100,
-    speed: 0.5,          // 朝 -z 推進速度（world units / frame；0.9 太快，0.5 讓玩家有反應時間）
+    speed: 0.5,          // 朝 -z 推進速度（world units / frame）
     hitboxRadius: 1.0,
-    spawnZ: 140,         // 進場 z（玩家前方遠處）
-    despawnZ: -40,       // 過頭後 despawn
-    xRange: 16,          // 生成 x 範圍 ±
-    spawnInterval: 110,  // 生成間隔（幀）
+    spawnZ: 140,
+    despawnZ: -40,
+    xRange: 16,
   },
+  diver: {
+    hp: 3,
+    score: 200,
+    speed: 1.5,          // 衝鋒速度（快，追玩家）
+    hitboxRadius: 0.9,
+    spawnZ: 140,
+    despawnZ: -40,
+    xRange: 16,
+  },
+  weaver: {
+    hp: 2,
+    score: 150,
+    speed: 0.7,          // 推進速度
+    hitboxRadius: 1.0,
+    spawnZ: 140,
+    despawnZ: -40,
+    xRange: 10,          // 生成 x 範圍 ±
+    weaveAmp: 10,        // 蛇行振幅（x 方向）
+    weaveFreq: 0.05,     // 蛇頻率（每幀相位增量）
+  },
+};
+
+// 波次（M3a：第一關 wave 腳本）。每波 = 一組敵機生成事件。
+// 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選，預設隨機）, y: 生成 y（可選） }
+// 波間歇：WAVE.gap（幀）。
+export const WAVE = {
+  gap: 120, // 波間歇（幀，2s）
+  level1: [
+    // 波 1：strafe 暖身
+    [
+      { t: 0, type: 'strafe' },
+      { t: 30, type: 'strafe' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 2：strafe + weaver
+    [
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'weaver' },
+      { t: 40, type: 'strafe' },
+      { t: 40, type: 'weaver' },
+    ],
+    // 波 3：diver 衝鋒
+    [
+      { t: 0, type: 'diver' },
+      { t: 50, type: 'diver' },
+      { t: 100, type: 'strafe' },
+    ],
+    // 波 4：混成
+    [
+      { t: 0, type: 'strafe' },
+      { t: 20, type: 'weaver' },
+      { t: 40, type: 'diver' },
+      { t: 60, type: 'strafe' },
+      { t: 80, type: 'weaver' },
+    ],
+  ],
 };
 
 // 高紀錄 / 存檔 key。
