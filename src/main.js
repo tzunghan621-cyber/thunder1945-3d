@@ -1,5 +1,5 @@
 // ============================================================
-//  main.js — 遊戲迴圈（Three.js render loop）+ 狀態切換（M1 最小）。
+//  main.js — 遊戲迴圈（Three.js render loop）+ 狀態切換。
 //  dt 正規化到 60fps 幀單位，cap 3x 防 spiral of death。
 // ============================================================
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
-import { tryFireMissile, updatePlayerTimers } from './player.js';
+import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
 function webglAvailable() {
@@ -36,11 +36,10 @@ async function init() {
 
   // ---- chase cam：rigid-body 跟隨（零偏擺）----
   // 平滑焦點 focus 同時驅動鏡頭位置與 lookAt → 鏡頭剛性平移、朝向固定（不斜擺）。
-  // 舊版 lookAt 直接看玩家當前位置，全速移動時鏡頭位置落後但看向點不落後 → 偏擺 ~30°。
   const focus = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);
   const camPos = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
-  const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead); // 數字不能直接 add（會 NaN）
+  const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead);
 
   function update(dt) {
     if (G.state !== 'playing' || G.paused) return;
@@ -89,12 +88,11 @@ async function init() {
     G.lives = 3;
     G.level = 1;
     G.time = 0;
-    G.pPowerLevel = 0;
     G.pShootTimer = 0;
     G.pInvincible = 0;
     G.px = 0; G.py = 8; G.pz = 0;
     player.pos.set(0, 8, 0);
-    playerModel.group.visible = true;
+    resetPlayer();
     resetBullets();
     resetEnemies();
     resetParticles();

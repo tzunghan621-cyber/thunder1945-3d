@@ -22,10 +22,10 @@
 ## 架構原則（重要）
 
 1. **遊戲邏輯全走世界座標（world-space）**：玩家機/敵機/子彈/碰撞皆用 3D 座標，與鏡頭無關。
-2. **鏡頭獨立一層**（`camera.js`）：只負責 Three.js 鏡頭擺放與朝向。目前只做 chase cam 一種（不做俯視）。
-3. **模型抽象層**（`models.js`）：每個機體/敵機/艦船 = 一個「模型物件」，對外只暴露 `getMesh()`（可渲染 Object3D）與 `hitbox`（碰撞用）。
-   - 現階段：`getMesh()` 回傳程序化幾何組裝的 Object3D。
-   - 未來：改成 GLTFLoader 載入的 Object3D，**只改 `models.js` 一層**，player/enemies/collisions 零改動。
+2. **鏡頭獨立一層**：只負責 Three.js 鏡頭擺放與朝向（chase cam 實作在 `main.js`，參數在 `config.js` 的 `CAMERA`）。目前只做 chase cam 一種（不做俯視）。
+3. **模型抽象層**：每個機體/敵機 = 一個「模型物件」，對外只暴露可渲染 Object3D 與 `hitbox`（碰撞用）。
+   - 現階段：程序化幾何組裝在 `player.js`（`playerModel.getMesh()`）與 `enemies.js`（`buildEnemyMesh()`）。
+   - 未來（M7）：抽成獨立 `models.js`，`getMesh()` 改回 GLTFLoader 載入的 Object3D，**只改此層**，player/enemies/collisions 零改動。
 4. **碰撞盒與視覺模型分離**：碰撞用簡易球/盒，視覺模型可任意複雜。換 GLTF 時碰撞邏輯零影響。
 
 ## 視角（chase cam）
@@ -40,7 +40,7 @@
 1. **世界捲動模型**：玩家機 z 固定，世界/敵機/海面朝玩家推進（-z 方向）；玩家機不沿 z 前進。
 2. **玩家活動範圍**：鎖 z、只在 x/y 平面移動；x/y 邊界框定義於 `config.js`（PLAYER bounds）。
 3. **敵機進場**：從玩家前方 +z 遠處生成、朝 -z 推進、過頭後 despawn（z < 玩家後方閾值）；sweeper 橫掃走 x 向。
-4. **自動朝前射擊**：子彈速度向量 = 玩家 forward（+z）、不隨鏡頭；spread 五向在 XZ 平面扇形散（不偏 y）；子彈用 lifetime 消滅。
+4. **射擊**：手動發射（空白鍵/觸右半屏）+ 冷卻（飛彈式）；發射時鎖前方圓錐 ±45° 最近敵機、子彈帶轉向率彎過去（導引），無目標時直線飛；子彈用 lifetime 消滅。
 5. **hitbox 數值**：sphere-sphere；玩家 hitbox 半徑小於視覺模型（偏機身，貼 2D 公平感）；各敵機/子彈半徑定義於 `config.js`。
 6. **海軍艦 3D**：海面 y≈0、艦放海面、玩家機 y>0 飛行（最低飛行高度防穿海）；艦 hitbox 不與玩家機碰撞、只被子彈命中。
 
@@ -69,7 +69,7 @@
 ## 計分 / 道具 / 操作
 
 - 計分、combo multiplier、道具掉落（P/B/♥/S/W）：沿用前作。
-- 操作：鍵盤 WASD/方向鍵移動 + 自動朝前射擊 + B 炸彈 + P/ESC 暫停；觸控浮動搖桿 + 右半屏射擊 + BOMB。
+- 操作：鍵盤 WASD/方向鍵移動 + 空白鍵發射導引飛彈（手動 + 冷卻）+ P/ESC 暫停；觸控浮動搖桿 + 右半屏發射。
 - **不引入滑鼠瞄準**（沿用前作輸入邏輯）。
 
 ## 技術
@@ -77,31 +77,32 @@
 - Three.js **0.186.1**（鎖死版本，importmap 指向 `https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js`）+ importmap（無 build），純靜態，Vercel CDN 部署（零 serverless、零伺服器 CPU）。
 - ES module，無框架。
 - dt 正規化到 60fps，cap 3x 防 spiral of death。
-- 高紀錄 / 重整續玩：localStorage。
-- 離線快取：Service Worker（沿用前作 `sw.js` 模式）。
+- 高紀錄：localStorage（`STORAGE_KEY`）。
+- 離線快取：Service Worker（M6 加，沿用前作 `sw.js` 模式）。
 - 碰撞：3D 球碰撞（sphere-sphere），hitbox 與視覺模型分離。
 
 ## 模組規劃（一模組一做，沿用雷電1945 節奏）
 
-| 模組 | 對應前作 | 3D 差異 |
+> 現階段：`camera.js`/`models.js`/`state.js`/`utils.js` 尚未獨立拆檔——chase cam 折在 `main.js`、模型抽象層折在 `player.js`/`enemies.js`、狀態機折在 `game.js`、storage helper 在 `game.js`。M3+ 視複雜度再拆。
+
+| 模組 | 狀態 | 職責 |
 |---|---|---|
-| `main.js` | main.js | 加 Three.js scene/renderer/loop |
-| `camera.js` | （無） | **新增**：chase cam |
-| `models.js` | （無） | **新增**：模型抽象層（程序化 ↔ GLTF 可替換）+ hitbox 分離 |
-| `player.js` | player.js | 3D 機體 + 3D 移動盒 |
-| `enemies.js` | enemies.js | 3D 模型 + 3D 軌跡 |
-| `bullets.js` | bullets.js | 3D 速度向量 |
-| `collisions.js` | collisions.js | 3D 球碰撞（用 hitbox） |
-| `waves.js` | waves.js | 3D 生成點 |
-| `powerups.js` | powerups.js | 3D 道具 |
-| `effects.js` | effects.js | 3D 粒子/爆炸 |
-| `environment.js` | terrain.js | 3D 海/天/島捲動 |
-| `audio.js` | audio.js | 幾乎直接搬 |
-| `input.js` | input.js | 幾乎直接搬（鍵盤/觸控）直接搬 |
-| `ui.js` | ui.js | HUD 2D overlay（Canvas 或 DOM） |
-| `config.js` | config.js | 沿用 + 3D 參數（CAMERA 等） |
-| `state.js` | （無） | **新增**：遊戲狀態機（選單/簡介/遊玩/暫停/接關/勝利）+ 存檔（localStorage） |
-| `utils.js` | utils.js | 沿用 |
+| `main.js` | ✅ | 遊戲迴圈（Three.js render loop）+ chase cam + 狀態切換 + 重開 |
+| `three-setup.js` | ✅ | renderer/scene/燈光/海面/格線/島嶼 |
+| `player.js` | ✅ | 玩家機模型（程序化幾何）+ 移動 + 飛彈發射 + 冷卻/無敵 |
+| `enemies.js` | ✅ | 敵機模型（程序化幾何）+ 生成/推進/despawn |
+| `bullets.js` | ✅ | 導引飛彈 object pool + 鎖定 reticle + 拖尾 |
+| `collisions.js` | ✅ | 球碰撞（子彈 vs 敵機用 swept 防 tunneling、玩家 vs 敵機） |
+| `particles.js` | ✅ | 爆炸粒子 + 飛彈拖尾（兩個 object pool） |
+| `input.js` | ✅ | 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射） |
+| `ui.js` | ✅ | HUD + 選單/gameover overlay（DOM） |
+| `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES） |
+| `game.js` | ✅ | 共享狀態 G + storage helper |
+| `waves.js` | 規劃 | 波次排程（M3a） |
+| `powerups.js` | 規劃 | 道具（M4） |
+| `environment.js` | 規劃 | 3D 海/天/島細化（M5） |
+| `audio.js` | 規劃 | WebAudio SFX + 音樂（M5） |
+| `state.js` | 規劃 | 完整狀態機 + 存檔（M3+） |
 
 測試模式（沿用前作）：觀察各敵機 3D 軌跡，M3b 後保留。
 
@@ -111,6 +112,9 @@
 - **M1**：3D 骨架 — Three.js scene + chase cam + 玩家機可移動 + 渲染迴圈 ✅（2026-09-30，含 rigid-body 跟隨修正）
 - **M2**：射擊 + 子彈 + 1 種敵機 + 碰撞 ✅（2026-09-30，strafe 敵機 + sphere 碰撞 + 爆炸粒子 + gameover 重開）
 - **M2.5**：現代戰機化 — 全彈導引射擊 ✅（2026-10-01，發射鎖前方圓錐 ±45° 最近敵機、子彈帶轉向率彎軌 + 紅色 reticle；玩家降速 2.2→1.4）
+- **M2.6**：飛彈式手動發射 ✅（2026-10-01，空白鍵/觸右半屏發射 + 冷卻 0.5s + HUD MISSILE RDY/CD）
+- **M2.7**：飛彈拖尾 + 敵機降速 ✅（2026-10-01，拖尾 object pool 256 + 橘色尾焰；敵機 0.9→0.5）
+- **M2.8**：拖尾加大加亮 + swept collision ✅（2026-10-01，拖尾 0.8 半徑/每幀 2 顆；子彈 vs 敵機改線段 vs 球修 tunneling）
 - **M3a**：wave 系統 + 3 種敵機
 - **M3b**：boss + 剩餘敵機 + 測試模式
 - **M4**：道具 + 計分 + 特效

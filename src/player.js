@@ -51,7 +51,6 @@ scene.add(playerModel.group);
 // ---- 玩家狀態（世界座標）----
 export const player = {
   pos: new THREE.Vector3(G.px, G.py, G.pz),
-  forward: new THREE.Vector3(0, 0, 1), // +z = 前進方向（自動朝前射擊用）
   hitboxRadius: PLAYER.hitboxRadius,
 };
 
@@ -71,7 +70,7 @@ export function updatePlayer(dt) {
   playerModel.group.position.copy(player.pos);
 }
 
-// ---- 射擊（M2.6 飛彈式：手動發射 + 冷卻）----
+// ---- 射擊（飛彈式：手動發射 + 冷卻）----
 // 觸發來源：空白鍵 / 觸控右半屏。冷卻中不發。
 export function tryFireMissile() {
   if (G.pShootTimer > 0) return false;
@@ -89,4 +88,9 @@ export function updatePlayerTimers(dt) {
   } else {
     playerModel.group.visible = true;
   }
+}
+
+/** 重開時重置玩家視覺（main.js 呼叫，避免跨檔直接碰 playerModel）。 */
+export function resetPlayer() {
+  playerModel.group.visible = true;
 }

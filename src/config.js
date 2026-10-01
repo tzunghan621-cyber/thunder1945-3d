@@ -10,15 +10,15 @@ export const PLAYER = {
   bounds: { xMin: -24, xMax: 24, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
-  // 射擊（M2.6 飛彈式：手動發射 + 冷卻）
+  // 射擊（飛彈式：手動發射 + 冷卻）
   bulletSpeed: 11,     // 飛彈速度（比子彈慢，飛彈感）
   bulletLifetime: 90,  // 飛彈生命（幀）
   missileCooldown: 30, // 發射冷卻（幀，0.5s）
 };
 
-// 導引射擊（M2 現代戰機化）：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
+// 導引射擊：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
 export const HOMING = {
-  turnRate: 0.65,      // 導引轉向率（每幀 lerp 係數；0.45 在 50 單位內近距離仍差一點橫距，0.65 穩命中）
+  turnRate: 0.65,      // 導引轉向率（每幀 lerp 係數，越大越急）
   lockConeCos: 0.707,  // 鎖定圓錐 ±45°（cos45°；dot(forward, dir) 需大於此值）
   lockRange: 120,      // 最大鎖定距離
 };
@@ -36,18 +36,17 @@ export const CAMERA = {
 // 世界 / 環境（M5 細化）。
 export const WORLD = {
   seaY: 0,        // 海面高度
-  scrollSpeed: 1.2, // 世界朝 -z 推進速度（world units / frame）
   fog: { color: 0x0a1428, near: 30, far: 220 },
 };
 
-// 子彈（M2）。
+// 子彈。
 export const BULLET = {
   radius: 0.25,        // 碰撞球半徑
-  length: 1.0,         // 視覺模型長度（沿 z）
+  visualLength: 1.0,   // 視覺模型長度（沿 z）
   maxCount: 64,        // 子彈池上限
 };
 
-// 敵機（M2 先 1 種 strafe；M3a 擴 3 種）。
+// 敵機（先 1 種 strafe；後續擴 3 種）。
 export const ENEMIES = {
   strafe: {
     hp: 2,
@@ -63,4 +62,3 @@ export const ENEMIES = {
 
 // 高紀錄 / 存檔 key。
 export const STORAGE_KEY = 'thunder1945_3d_highscore';
-export const SAVE_KEY = 'thunder1945_3d_save';

@@ -5,15 +5,13 @@
 // ============================================================
 import { PLAYER, STORAGE_KEY } from './config.js';
 
-// ---- 共用數學/storage helper（沿用前作 utils.js 慣例）----
-export function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+// ---- storage helper ----
 export function safeGetStorage(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }
 export function safeSetStorage(k, v) { try { localStorage.setItem(k, v); } catch {} }
 
 // ---- 共享遊戲狀態（單一事實來源）----
 export const G = {
-  state: 'menu', // menu, playing, paused（M1 最小集；完整狀態機見 state.js，後續里程碑）
-  testMode: false,
+  state: 'menu', // menu, playing, paused, gameover（完整狀態機見 state.js，M3+）
   score: 0,
   highScore: parseInt(safeGetStorage(STORAGE_KEY, '0'), 10) || 0,
   lives: 3,
@@ -26,23 +24,15 @@ export const G = {
   // 玩家
   px: 0, py: 8, pz: PLAYER.z,   // 世界座標（pz 固定 0）
   pSpeed: PLAYER.speed,
-  pPowerLevel: 0,
-  pShootTimer: 0,
-  pInvincible: 0,
-  pShieldTimer: 0,
-  pSpreadTimer: 0,
-  pBombCount: 3,
+  pShootTimer: 0,   // 飛彈冷卻倒數
+  pInvincible: 0,   // 無敵期倒數
 
-  // 集合（M2+ 填充）
+  // 集合（各模組填充）
   bullets: [],
   enemies: [],
-  enemyBullets: [],
-  particles: [],
-  powerups: [],
 
   // 輸入
   keys: {},
   joy: { active: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 },
   fireQueued: false, // 本幀發射請求（空白鍵/觸右半屏），main.js 讀完清
-  touchShooting: false,
 };

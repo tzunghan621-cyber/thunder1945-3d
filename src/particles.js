@@ -9,10 +9,9 @@ import { scene } from './three-setup.js';
 const MAX = 128;
 const pool = [];
 const pGeo = new THREE.SphereGeometry(0.25, 6, 6);
-const pMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
 for (let i = 0; i < MAX; i++) {
-  const m = new THREE.Mesh(pGeo, pMat.clone());
+  const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
   m.visible = false;
   scene.add(m);
   pool.push({ mesh: m, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, maxLife: 0 });
@@ -45,7 +44,6 @@ export function updateParticles(dt) {
     p.vel.y -= 0.01 * dt; // 輕微重力
     p.mesh.position.copy(p.pos);
     p.mesh.material.opacity = p.life / p.maxLife;
-    p.mesh.material.transparent = true;
   }
 }
 

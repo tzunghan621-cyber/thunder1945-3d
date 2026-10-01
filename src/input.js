@@ -1,6 +1,7 @@
 // ============================================================
-//  input.js — 鍵盤 + 觸控（沿用前作慣例：WASD/方向鍵 + 浮動搖桿）。
-//  M1 最小集：移動 + Enter 開始 + P 暫停。射擊/炸彈/選單導航 M2+。
+//  input.js — 鍵盤 + 觸控（WASD/方向鍵 + 浮動搖桿）。
+//  鍵盤：移動 + Enter 開始/重開 + 空白鍵發射 + P/Esc 暫停。
+//  觸控：左半屏浮動搖桿移動、右半屏發射；選單/暫停/GameOver 觸控即操作。
 // ============================================================
 import { G } from './game.js';
 
@@ -22,13 +23,13 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { G.keys[e.key] = false; });
 
-// 失焦/切離暫停（沿用前作三保險）
+// 失焦/切離暫停
 function pauseOnHide() { if (G.state === 'playing' && !G.paused) G.paused = true; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnHide(); });
 window.addEventListener('pagehide', pauseOnHide);
 window.addEventListener('blur', pauseOnHide);
 
-// ---- 觸控：左半屏浮動搖桿（M1 最小：移動；右半屏射擊 M2+）----
+// ---- 觸控：左半屏浮動搖桿移動、右半屏發射 ----
 const canvas = document.getElementById('game');
 function toScreen(evt) { return { x: evt.clientX, y: evt.clientY }; }
 

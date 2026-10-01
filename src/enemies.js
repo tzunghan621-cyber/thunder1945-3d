@@ -1,5 +1,5 @@
 // ============================================================
-//  enemies.js — 敵機（3D）。M2：1 種 strafe（直線推進）。
+//  enemies.js — 敵機（3D）。
 //  模型抽象層：buildEnemy(type) 回傳程序化幾何 Object3D；
 //  之後換 GLTF 只改 buildEnemy()，遊戲邏輯只依賴 pos + hitbox。
 //  進場：+z 遠處生成、朝 -z 推進、過頭 despawn。

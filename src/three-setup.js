@@ -26,7 +26,7 @@ const sun = new THREE.DirectionalLight(0xfff2d0, 1.1);
 sun.position.set(30, 60, 20);
 scene.add(sun);
 
-// 海面（y=0 平面，M5 加波浪/紋理）
+// 海面（y=0 平面）
 const seaGeo = new THREE.PlaneGeometry(1000, 1000);
 const seaMat = new THREE.MeshStandardMaterial({ color: 0x1a4a6e, roughness: 0.35, metalness: 0.1 });
 const sea = new THREE.Mesh(seaGeo, seaMat);
@@ -34,7 +34,7 @@ sea.rotation.x = -Math.PI / 2;
 sea.position.y = WORLD.seaY;
 scene.add(sea);
 
-// 地面格線（視覺參考，M1 用；M5 可移除）
+// 地面格線（視覺參考）
 const grid = new THREE.GridHelper(400, 80, 0x2a6a9e, 0x1a3a5e);
 grid.position.y = WORLD.seaY + 0.02;
 scene.add(grid);
