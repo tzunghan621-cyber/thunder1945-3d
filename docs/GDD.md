@@ -98,7 +98,7 @@
 | `ui.js` | ✅ | HUD + 選單/gameover overlay（DOM） |
 | `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES） |
 | `game.js` | ✅ | 共享狀態 G + storage helper |
-| `waves.js` | 規劃 | 波次排程（M3a） |
+| `waves.js` | ✅ | 波次排程（讀 WAVE 腳本逐波生成，波間歇，循環） |
 | `powerups.js` | 規劃 | 道具（M4） |
 | `environment.js` | 規劃 | 3D 海/天/島細化（M5） |
 | `audio.js` | 規劃 | WebAudio SFX + 音樂（M5） |
@@ -115,7 +115,7 @@
 - **M2.6**：飛彈式手動發射 ✅（2026-10-01，空白鍵/觸右半屏發射 + 冷卻 0.5s + HUD MISSILE RDY/CD）
 - **M2.7**：飛彈拖尾 + 敵機降速 ✅（2026-10-01，拖尾 object pool 256 + 橘色尾焰；敵機 0.9→0.5）
 - **M2.8**：拖尾加大加亮 + swept collision ✅（2026-10-01，拖尾 0.8 半徑/每幀 2 顆；子彈 vs 敵機改線段 vs 球修 tunneling）
-- **M3a**：wave 系統 + 3 種敵機
+- **M3a**：wave 系統 + 3 種敵機 ✅（2026-10-01，waves.js 波次排程 + strafe/diver 衝鋒/weaver 蛇行；HUD WAVE）
 - **M3b**：boss + 剩餘敵機 + 測試模式
 - **M4**：道具 + 計分 + 特效
 - **M5**：環境（海/天/島）+ 音效

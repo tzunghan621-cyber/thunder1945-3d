@@ -15,7 +15,8 @@ M2.5 現代戰機化（2026-10-01）：全彈導引射擊（發射鎖前方圓�
 M2.6 飛彈式手動發射（2026-10-01）：空白鍵/觸右半屏發射 + 冷卻 0.5s + HUD MISSILE RDY/CD。
 M2.7 飛彈拖尾 + 敵機降速（2026-10-01）：拖尾 object pool（256）+ 橘色尾焰；敵機 0.9→0.5。
 M2.8 拖尾加大加亮 + swept collision（2026-10-01）：拖尾 0.8 半徑/每幀 2 顆；子彈 vs 敵機改線段 vs 球修 tunneling（飛彈 11 單位/幀、碰撞帶 ~2.5 單位，端點判定會跳過）。
-M3a 起：wave 系統 + 3 種敵機。
+M3a wave 系統 + 3 種敵機（2026-10-01）：waves.js 波次排程（讀 WAVE.level1 腳本逐波生成、波間歇、循環）+ strafe 直線/diver 衝鋒追玩家/weaver 蛇行；HUD 顯示 WAVE。
+M3b 起：boss + 剩餘敵機 + 測試模式。
 
 ## 架構原則
 
@@ -60,7 +61,7 @@ src/
   ui.js             # HUD + 選單/gameover overlay（DOM）
   config.js         # 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES）
   game.js           # 共享狀態 G + storage helper
-  waves.js          # 波次排程（M3a，規劃）
+  waves.js          # 波次排程（讀 WAVE 腳本逐波生成）
   powerups.js       # 道具（M4，規劃）
   environment.js    # 3D 海/天/島細化（M5，規劃）
   audio.js          # WebAudio SFX + 音樂（M5，規劃）
