@@ -37,7 +37,7 @@ reticle.visible = false;
 scene.add(reticle);
 
 /** 找鎖定目標：前方圓錐（±45°）+ 距離內最近敵機。無則 null。 */
-export function findLockTarget() {
+export function findLockTarget(skip) {
   let best = null, bestDist = HOMING.lockRange;
   for (const e of G.enemies) {
     // 玩家→敵機向量（sub 只吃一個 Vector3，不能用三個數字 → 會 NaN）
@@ -46,40 +46,40 @@ export function findLockTarget() {
     if (dist > HOMING.lockRange || dist < 1) continue;
     _dir.multiplyScalar(1 / dist); // normalize
     if (_dir.dot(_fwd) < HOMING.lockConeCos) continue; // 圓錐外
+    if (skip && skip.has(e)) continue; // 同 volley 已鎖
     if (dist < bestDist) { best = e; bestDist = dist; }
   }
   return best;
 }
 
-/** 發射 count 枚子彈（機鼻前方，左右分佈）。回傳發射數（池滿可能少於 count）。 */
-export function fireBullet(count = 1) {
-  let fired = 0;
-  for (let i = 0; i < count; i++) {
-    // 找一個 hidden 的 mesh（池滿則停）
-    let mesh = null;
-    for (let k = 0; k < pool.length; k++) {
-      const idx = (poolCursor + k) % pool.length;
-      if (!pool[idx].visible) { mesh = pool[idx]; poolCursor = (idx + 1) % pool.length; break; }
-    }
-    if (!mesh) break;
+/** 發射單枚子彈（xOffset 機鼻左右偏移）。回傳子彈物件或 null（池滿）。
+ *  同一 volley 內多發鎖不同目標（_volleyLocks），避免全疊同一架。 */
+let _volleyLocks = new Set();
+export function clearVolleyLocks() { _volleyLocks.clear(); }
 
-    // 機鼻左右分佈：n 發時 x 偏移 -0.5, 0, +0.5…（間距 0.6）
-    const off = (i - (count - 1) / 2) * 0.6;
-    const target = findLockTarget();
-    const b = {
-      mesh,
-      pos: new THREE.Vector3(G.px + off, G.py, G.pz + 2.0), // 機鼻前方
-      vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
-      life: PLAYER.bulletLifetime,
-      radius: BULLET.radius,
-      target, // 導引目標（可能 null）
-    };
-    mesh.visible = true;
-    mesh.position.copy(b.pos);
-    G.bullets.push(b);
-    fired++;
+export function fireBullet(xOffset = 0) {
+  // 找一個 hidden 的 mesh（池滿則回 null）
+  let mesh = null;
+  for (let i = 0; i < pool.length; i++) {
+    const idx = (poolCursor + i) % pool.length;
+    if (!pool[idx].visible) { mesh = pool[idx]; poolCursor = (idx + 1) % pool.length; break; }
   }
-  return fired;
+  if (!mesh) return null;
+
+  const target = findLockTarget(_volleyLocks);
+  if (target) _volleyLocks.add(target);
+  const b = {
+    mesh,
+    pos: new THREE.Vector3(G.px + xOffset, G.py, G.pz + 2.0), // 機鼻前方
+    vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
+    life: PLAYER.bulletLifetime,
+    radius: BULLET.radius,
+    target, // 導引目標（可能 null）
+  };
+  mesh.visible = true;
+  mesh.position.copy(b.pos);
+  G.bullets.push(b);
+  return b;
 }
 
 /** 更新所有子彈（導引 + 移動 + 壽命）。dt 為幀單位。 */

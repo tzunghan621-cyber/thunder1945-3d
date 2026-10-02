@@ -9,7 +9,7 @@ import { G } from './game.js';
 import { PLAYER } from './config.js';
 import { getMoveVector } from './input.js';
 import { scene } from './three-setup.js';
-import { fireBullet } from './bullets.js';
+import { fireBullet, clearVolleyLocks } from './bullets.js';
 
 // ---- 程序化幾何：二戰戰機（fuselage + 機翼 + 尾翼），朝 +z（前方）----
 function buildFighter() {
@@ -70,11 +70,17 @@ export function updatePlayer(dt) {
   playerModel.group.position.copy(player.pos);
 }
 
-// ---- 射擊（飛彈式：手動發射 + 冷卻）----
+// ---- 射擊（飛彈式：手動發射 + 冷卻 + 多發時間差隊列）----
 // 觸發來源：空白鍵 / 觸控右半屏。冷卻中不發。
+// 多發時每發隔 4 幀（時間差，不疊一起）+ 每發鎖不同目標（bullets._volleyLocks）。
+const VOLLEY_GAP = 4; // 發射間隔（幀）
+let _volley = { left: 0, timer: 0 };
+
 export function tryFireMissile() {
   if (G.pShootTimer > 0) return false;
-  fireBullet(1 + G.powerLevel); // 火力等級 → 一次多發（1/2/3/4 發）
+  clearVolleyLocks();
+  _volley.left = 1 + G.powerLevel; // 火力等級 → 1/2/3/4 發
+  _volley.timer = 0;
   // 冷卻：base - 火力等級*0.08s；cooldownBuff 期間再減半
   let cd = PLAYER.missileCooldown - G.powerLevel * 0.08;
   if (G.cooldownBuff > 0) cd *= 0.5;
@@ -82,10 +88,20 @@ export function tryFireMissile() {
   return true;
 }
 
-/** 每幀：冷卻倒數 + 無敵閃爍 + cooldownBuff 倒數。dt 為幀單位。 */
+/** 每幀：冷卻倒數 + 發射隊列 + 無敵閃爍。dt 為幀單位。 */
 export function updatePlayerTimers(dt) {
   if (G.pShootTimer > 0) G.pShootTimer -= dt;
   if (G.cooldownBuff > 0) G.cooldownBuff -= dt;
+  // 發射隊列：時間差逐發（x 偏移左右分佈）
+  if (_volley.left > 0) {
+    _volley.timer -= dt;
+    if (_volley.timer <= 0) {
+      const off = (1 - _volley.left) * 0.6; // 4發: 1.8/1.2/0.6/0
+      fireBullet(off);
+      _volley.left--;
+      _volley.timer = VOLLEY_GAP;
+    }
+  }
   if (G.pInvincible > 0) {
     G.pInvincible -= dt;
     playerModel.group.visible = Math.floor(G.pInvincible / 4) % 2 === 0;
@@ -94,7 +110,9 @@ export function updatePlayerTimers(dt) {
   }
 }
 
-/** 重開時重置玩家視覺（main.js 呼叫，避免跨檔直接碰 playerModel）。 */
+/** 重開時重置玩家視覺 + 發射隊列（main.js 呼叫）。 */
 export function resetPlayer() {
   playerModel.group.visible = true;
+  _volley.left = 0;
+  _volley.timer = 0;
 }
