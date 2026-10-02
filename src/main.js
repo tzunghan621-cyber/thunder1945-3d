@@ -32,7 +32,7 @@ function showWebGLFallback() {
 async function init() {
   if (!webglAvailable()) { showWebGLFallback(); return; }
   // WebGL 可用才載入 3D 模組（three-setup 在 module 頂層建立 renderer）
-  const { renderer, scene, camera } = await import('./three-setup.js');
+  const { renderer, scene, camera, updateWorld } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
 
   // ---- chase cam：rigid-body 跟隨（零偏擺）----
@@ -64,6 +64,7 @@ async function init() {
     checkCollisions();
     updateParticles(dt);
     updateTrails(dt);
+    updateWorld(dt);
   }
 
   function draw() {

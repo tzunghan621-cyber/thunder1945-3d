@@ -36,6 +36,7 @@ export const CAMERA = {
 // 世界 / 環境（M5 細化）。
 export const WORLD = {
   seaY: 0,        // 海面高度
+  scrollSpeed: 1.2, // 背景朝 -z 推進速度（world units / frame，提供前進感）
   fog: { color: 0x0a1428, near: 30, far: 220 },
 };
 
