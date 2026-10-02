@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { G } from './game.js';
 import { scene } from './three-setup.js';
 
-const MAX = 128;
+const MAX = 64;
 const pool = [];
 const pGeo = new THREE.SphereGeometry(0.25, 6, 6);
 
@@ -48,7 +48,7 @@ export function updateParticles(dt) {
 }
 
 // ---- 拖尾（飛彈尾焰）：獨立小池、無重力、短命、ring buffer 覆蓋最舊 ----
-const TRAIL_MAX = 256;
+const TRAIL_MAX = 128;
 const trailPool = [];
 const tGeo = new THREE.SphereGeometry(0.8, 6, 6);
 for (let i = 0; i < TRAIL_MAX; i++) {

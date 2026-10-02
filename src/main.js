@@ -36,6 +36,10 @@ async function init() {
   const { renderer, scene, camera, updateWorld } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
 
+  // 預編譯所有 shader（爆炸/拖尾/道具等 material），避免「第一發擊落」時
+  // 手機 GPU 首次編譯 shader 造成卡頓。
+  renderer.compile(scene, camera);
+
   // ---- chase cam：rigid-body 跟隨（零偏擺）----
   // 平滑焦點 focus 同時驅動鏡頭位置與 lookAt → 鏡頭剛性平移、朝向固定（不斜擺）。
   const focus = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);

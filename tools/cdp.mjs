@@ -69,8 +69,15 @@ async function main() {
     const ws = new WebSocket(wsUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     const cdp = new CDP(ws);
+    const errors = [];
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
+      if (msg.method === 'Runtime.exceptionThrown') {
+        errors.push(msg.params.exceptionDetails?.exception?.description || msg.params.exceptionDetails?.text || 'exception');
+      }
+      if (msg.method === 'Runtime.consoleAPICalled' && (msg.params.type === 'error' || msg.params.type === 'warning')) {
+        errors.push((msg.params.args || []).map(a => a.value ?? a.description ?? '').join(' '));
+      }
       if (msg.id && cdp.pending.has(msg.id)) {
         const { res, rej } = cdp.pending.get(msg.id);
         cdp.pending.delete(msg.id);
@@ -99,9 +106,12 @@ async function main() {
     };
     // state helper
     api.state = async () => api.eval('window.__G ? JSON.stringify({state:__G.state,px:__G.px,py:__G.py}) : "noG"');
+    api.errors = () => errors;
 
     const mod = await import('file:///' + path.resolve(actionFile).replace(/\\/g, '/'));
     await mod.run(api);
+
+    console.log('CONSOLE_ERRORS ' + (errors.length ? JSON.stringify(errors.slice(0, 10)) : 'none'));
 
     ws.close();
   } finally {
