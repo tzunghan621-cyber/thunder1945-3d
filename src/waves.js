@@ -7,6 +7,7 @@
 // ============================================================
 import { WAVE } from './config.js';
 import { spawnEnemy } from './enemies.js';
+import { G } from './game.js';
 
 // wave 狀態
 let waves = [];      // 當前關的波次腳本
@@ -53,8 +54,9 @@ export function updateWaves(dt) {
     }
   }
 
-  // 波完成：所有事件發完
-  if (wave.every(ev => ev._fired)) {
+  // 波完成：所有事件發完（boss 存活時不推進，等 boss 死）
+  const bossAlive = G.enemies.some(e => e.type === 'boss');
+  if (wave.every(ev => ev._fired) && !bossAlive) {
     waveIdx = (waveIdx + 1) % waves.length; // 循環
     inGap = true;
     gapTimer = WAVE.gap;

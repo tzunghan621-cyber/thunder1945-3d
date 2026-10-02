@@ -8,7 +8,7 @@ import { CAMERA } from './config.js';
 import { updateUI } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
-import { updateEnemies, resetEnemies } from './enemies.js';
+import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallback } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
 import { updateWaves, resetWaves } from './waves.js';
@@ -41,8 +41,17 @@ async function init() {
   const camPos = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead);
+  let clearTimer = 0; // levelclear 倒數
 
   function update(dt) {
+    if (G.state === 'levelclear') {
+      clearTimer -= dt;
+      if (clearTimer <= 0) {
+        G.state = 'playing';
+        resetWaves(); // 下一輪波次
+      }
+      return;
+    }
     if (G.state !== 'playing' || G.paused) return;
     G.time += dt;
     updatePlayer(dt);
@@ -51,6 +60,7 @@ async function init() {
     updateWaves(dt);
     updateBullets(dt);
     updateEnemies(dt);
+    updateEnemyBullets(dt);
     checkCollisions();
     updateParticles(dt);
     updateTrails(dt);
@@ -83,6 +93,12 @@ async function init() {
   G.lastTime = performance.now() / 1000;
   resetWaves();
   requestAnimationFrame(loop);
+
+  // boss 死亡 → 關卡完成
+  setBossDefeatedCallback(() => {
+    G.state = 'levelclear';
+    clearTimer = 180; // 3s 顯示 LEVEL CLEAR
+  });
 
   // 重開遊戲（gameover 後 Enter/觸控/點擊）
   window.__restart = function () {

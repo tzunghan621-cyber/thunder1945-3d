@@ -30,6 +30,7 @@ export const G = {
   // 集合（各模組填充）
   bullets: [],
   enemies: [],
+  enemyBullets: [],
 
   // 輸入
   keys: {},

@@ -65,6 +65,22 @@ export function checkCollisions() {
       break;
     }
   }
+
+  // ---- 敵機子彈 vs 玩家（無敵期跳過）----
+  if (G.pInvincible > 0) return;
+  for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+    const b = G.enemyBullets[i];
+    const dx = player.pos.x - b.pos.x;
+    const dy = player.pos.y - b.pos.y;
+    const dz = player.pos.z - b.pos.z;
+    const rr = player.hitboxRadius + b.radius;
+    if (dx * dx + dy * dy + dz * dz < rr * rr) {
+      b.mesh.visible = false;
+      G.enemyBullets.splice(i, 1);
+      playerHit();
+      break;
+    }
+  }
 }
 
 /** 玩家被擊中：扣命 + 無敵期 + 爆炸。回傳 true（命扣完）。 */

@@ -69,13 +69,44 @@ export const ENEMIES = {
   weaver: {
     hp: 2,
     score: 150,
-    speed: 0.7,          // 推進速度
+    speed: 0.7,
     hitboxRadius: 1.0,
     spawnZ: 140,
     despawnZ: -40,
-    xRange: 10,          // 生成 x 範圍 ±
-    weaveAmp: 10,        // 蛇行振幅（x 方向）
-    weaveFreq: 0.05,     // 蛇頻率（每幀相位增量）
+    xRange: 10,
+    weaveAmp: 10,
+    weaveFreq: 0.05,
+  },
+  sweeper: {
+    hp: 1,
+    score: 80,
+    speed: 2.0,          // 橫掃速度（x 方向）
+    hitboxRadius: 0.8,
+    spawnZ: 120,
+    despawnZ: -40,
+    xRange: 24,
+  },
+  kamikaze: {
+    hp: 1,
+    score: 120,
+    speed: 3.0,          // 快速直線衝
+    hitboxRadius: 0.7,
+    spawnZ: 160,
+    despawnZ: -40,
+    xRange: 12,
+  },
+  boss: {
+    hp: 50,
+    score: 2000,
+    speed: 0.3,
+    hitboxRadius: 3.0,
+    spawnZ: 100,
+    despawnZ: -999,      // boss 不 despawn
+    xRange: 0,
+    fireInterval: 45,    // 每 45 幀（0.75s）發一發
+    bulletSpeed: 4,
+    sineAmp: 12,         // 橫向 sine 振幅
+    sineFreq: 0.02,
   },
 };
 
@@ -112,7 +143,19 @@ export const WAVE = {
       { t: 60, type: 'strafe' },
       { t: 80, type: 'weaver' },
     ],
+    // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
   ],
+};
+
+// 敵機子彈。
+export const ENEMY_BULLET = {
+  speed: 4,
+  lifetime: 120,
+  radius: 0.3,
+  maxCount: 64,
 };
 
 // 高紀錄 / 存檔 key。

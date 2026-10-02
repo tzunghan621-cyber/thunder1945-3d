@@ -5,6 +5,10 @@
 // ============================================================
 import { G } from './game.js';
 
+// 測試模式：?test=1&debug=1 按 1-6 生成各型敵機（strafe/diver/weaver/sweeper/kamikaze/boss）
+const TEST_MODE = new URLSearchParams(location.search).has('test');
+const TEST_TYPES = ['strafe', 'diver', 'weaver', 'sweeper', 'kamikaze', 'boss'];
+
 const JOY_RADIUS = 60; // 觸控搖桿半徑（px）
 
 // ---- 輸入 flag（main.js 每幀讀）----
@@ -14,7 +18,13 @@ const JOY_RADIUS = 60; // 觸控搖桿半徑（px）
 window.addEventListener('keydown', e => {
   G.keys[e.key] = true;
   if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+  // 測試模式：1-6 生成各型敵機（需 ?debug=1 暴露 __spawnEnemy）
+  if (TEST_MODE && G.state === 'playing' && window.__spawnEnemy) {
+    const idx = '123456'.indexOf(e.key);
+    if (idx >= 0) window.__spawnEnemy(TEST_TYPES[idx]);
+  }
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
+  if (e.key === 'Enter' && G.state === 'levelclear') { G.state = 'playing'; }
   if (e.key === 'Enter' && G.state === 'gameover') { if (window.__restart) window.__restart(); }
   if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireQueued = true; // 飛彈發射
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
@@ -38,6 +48,7 @@ canvas.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
     // 選單/暫停畫面：觸控即開始/繼續（手機無鍵盤 Enter）
     if (G.state === 'menu') { G.state = 'playing'; continue; }
+    if (G.state === 'levelclear') { G.state = 'playing'; continue; }
     if (G.state === 'gameover') { if (window.__restart) window.__restart(); continue; }
     if (G.paused) { G.paused = false; continue; }
     const { x, y } = toScreen(t);
@@ -74,6 +85,7 @@ canvas.addEventListener('touchend', e => {
 // 滑鼠點擊：選單/暫停畫面即開始/繼續；gameover 即重開
 canvas.addEventListener('click', () => {
   if (G.state === 'menu') G.state = 'playing';
+  else if (G.state === 'levelclear') { G.state = 'playing'; }
   else if (G.paused) G.paused = false;
   else if (G.state === 'gameover' && window.__restart) window.__restart();
 });
