@@ -74,7 +74,7 @@ export function updatePlayer(dt) {
 // 觸發來源：空白鍵 / 觸控右半屏。冷卻中不發。
 export function tryFireMissile() {
   if (G.pShootTimer > 0) return false;
-  fireBullet();
+  fireBullet(1 + G.powerLevel); // 火力等級 → 一次多發（1/2/3/4 發）
   // 冷卻：base - 火力等級*0.08s；cooldownBuff 期間再減半
   let cd = PLAYER.missileCooldown - G.powerLevel * 0.08;
   if (G.cooldownBuff > 0) cd *= 0.5;

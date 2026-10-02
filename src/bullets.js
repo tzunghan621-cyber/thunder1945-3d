@@ -51,29 +51,35 @@ export function findLockTarget() {
   return best;
 }
 
-/** 發射一枚子彈（從玩家機鼻 +z 前方）。回傳子彈物件或 null（池滿）。 */
-export function fireBullet() {
-  // 找一個 hidden 的 mesh（池滿則回 null）
-  let mesh = null;
-  for (let i = 0; i < pool.length; i++) {
-    const idx = (poolCursor + i) % pool.length;
-    if (!pool[idx].visible) { mesh = pool[idx]; poolCursor = (idx + 1) % pool.length; break; }
-  }
-  if (!mesh) return null;
+/** 發射 count 枚子彈（機鼻前方，左右分佈）。回傳發射數（池滿可能少於 count）。 */
+export function fireBullet(count = 1) {
+  let fired = 0;
+  for (let i = 0; i < count; i++) {
+    // 找一個 hidden 的 mesh（池滿則停）
+    let mesh = null;
+    for (let k = 0; k < pool.length; k++) {
+      const idx = (poolCursor + k) % pool.length;
+      if (!pool[idx].visible) { mesh = pool[idx]; poolCursor = (idx + 1) % pool.length; break; }
+    }
+    if (!mesh) break;
 
-  const target = findLockTarget();
-  const b = {
-    mesh,
-    pos: new THREE.Vector3(G.px, G.py, G.pz + 2.0), // 機鼻前方
-    vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
-    life: PLAYER.bulletLifetime,
-    radius: BULLET.radius,
-    target, // 導引目標（可能 null）
-  };
-  mesh.visible = true;
-  mesh.position.copy(b.pos);
-  G.bullets.push(b);
-  return b;
+    // 機鼻左右分佈：n 發時 x 偏移 -0.5, 0, +0.5…（間距 0.6）
+    const off = (i - (count - 1) / 2) * 0.6;
+    const target = findLockTarget();
+    const b = {
+      mesh,
+      pos: new THREE.Vector3(G.px + off, G.py, G.pz + 2.0), // 機鼻前方
+      vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
+      life: PLAYER.bulletLifetime,
+      radius: BULLET.radius,
+      target, // 導引目標（可能 null）
+    };
+    mesh.visible = true;
+    mesh.position.copy(b.pos);
+    G.bullets.push(b);
+    fired++;
+  }
+  return fired;
 }
 
 /** 更新所有子彈（導引 + 移動 + 壽命）。dt 為幀單位。 */
