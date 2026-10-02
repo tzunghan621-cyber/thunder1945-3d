@@ -111,8 +111,8 @@ export const ENEMIES = {
   },
 };
 
-// 波次（M3a：第一關 wave 腳本）。每波 = 一組敵機生成事件。
-// 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選，預設隨機）, y: 生成 y（可選） }
+// 波次（6 關）。每關 5 波（前 4 波雜兵 + 第 5 波 boss）。
+// 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選）, y: 生成 y（可選） }
 // 波間歇：WAVE.gap（幀）。
 export const WAVE = {
   gap: 120, // 波間歇（幀，2s）
@@ -145,6 +145,206 @@ export const WAVE = {
       { t: 80, type: 'weaver' },
     ],
     // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
+  ],
+  level2: [
+    // 波 1：strafe + weaver 混成
+    [
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'weaver' },
+      { t: 30, type: 'strafe' },
+      { t: 30, type: 'weaver' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 2：diver 雙衝
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'diver' },
+      { t: 60, type: 'strafe' },
+      { t: 60, type: 'weaver' },
+    ],
+    // 波 3：sweeper 登場
+    [
+      { t: 0, type: 'sweeper' },
+      { t: 30, type: 'sweeper' },
+      { t: 60, type: 'strafe' },
+      { t: 90, type: 'strafe' },
+    ],
+    // 波 4：混成壓力
+    [
+      { t: 0, type: 'weaver' },
+      { t: 0, type: 'diver' },
+      { t: 30, type: 'strafe' },
+      { t: 30, type: 'sweeper' },
+      { t: 60, type: 'weaver' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
+  ],
+  level3: [
+    // 波 1：kamikaze 登場
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 30, type: 'strafe' },
+      { t: 30, type: 'strafe' },
+      { t: 60, type: 'weaver' },
+    ],
+    // 波 2：多 diver
+    [
+      { t: 0, type: 'diver' },
+      { t: 30, type: 'diver' },
+      { t: 60, type: 'diver' },
+      { t: 40, type: 'strafe' },
+    ],
+    // 波 3：sweeper + kamikaze
+    [
+      { t: 0, type: 'sweeper' },
+      { t: 0, type: 'sweeper' },
+      { t: 40, type: 'kamikaze' },
+      { t: 70, type: 'strafe' },
+    ],
+    // 波 4：高壓混成
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'weaver' },
+      { t: 20, type: 'kamikaze' },
+      { t: 40, type: 'strafe' },
+      { t: 40, type: 'sweeper' },
+      { t: 70, type: 'diver' },
+    ],
+    // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
+  ],
+  level4: [
+    // 波 1：密集 strafe + weaver
+    [
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'weaver' },
+      { t: 20, type: 'strafe' },
+      { t: 20, type: 'weaver' },
+      { t: 50, type: 'strafe' },
+    ],
+    // 波 2：kamikaze 連發
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 20, type: 'kamikaze' },
+      { t: 40, type: 'kamikaze' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 3：sweeper 夾擊
+    [
+      { t: 0, type: 'sweeper' },
+      { t: 0, type: 'sweeper' },
+      { t: 0, type: 'sweeper' },
+      { t: 50, type: 'diver' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 4：全型混戰
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'weaver' },
+      { t: 15, type: 'kamikaze' },
+      { t: 30, type: 'sweeper' },
+      { t: 45, type: 'strafe' },
+      { t: 60, type: 'diver' },
+      { t: 75, type: 'weaver' },
+    ],
+    // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
+  ],
+  level5: [
+    // 波 1：kamikaze + sweeper 開場
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 0, type: 'sweeper' },
+      { t: 30, type: 'kamikaze' },
+      { t: 30, type: 'sweeper' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 2：diver 三連
+    [
+      { t: 0, type: 'diver' },
+      { t: 20, type: 'diver' },
+      { t: 40, type: 'diver' },
+      { t: 20, type: 'weaver' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 3：weaver 陣
+    [
+      { t: 0, type: 'weaver' },
+      { t: 0, type: 'weaver' },
+      { t: 0, type: 'weaver' },
+      { t: 40, type: 'kamikaze' },
+      { t: 70, type: 'sweeper' },
+    ],
+    // 波 4：極高壓
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'kamikaze' },
+      { t: 15, type: 'sweeper' },
+      { t: 30, type: 'diver' },
+      { t: 30, type: 'weaver' },
+      { t: 50, type: 'kamikaze' },
+      { t: 65, type: 'strafe' },
+      { t: 80, type: 'sweeper' },
+    ],
+    // 波 5：BOSS
+    [
+      { t: 0, type: 'boss' },
+    ],
+  ],
+  level6: [
+    // 波 1：全型開場
+    [
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'weaver' },
+      { t: 0, type: 'kamikaze' },
+      { t: 20, type: 'diver' },
+      { t: 40, type: 'sweeper' },
+      { t: 60, type: 'strafe' },
+    ],
+    // 波 2：kamikaze 暴雨
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 15, type: 'kamikaze' },
+      { t: 30, type: 'kamikaze' },
+      { t: 45, type: 'kamikaze' },
+      { t: 60, type: 'kamikaze' },
+      { t: 30, type: 'strafe' },
+    ],
+    // 波 3：diver + sweeper 夾擊
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'sweeper' },
+      { t: 20, type: 'diver' },
+      { t: 20, type: 'sweeper' },
+      { t: 40, type: 'diver' },
+      { t: 60, type: 'weaver' },
+    ],
+    // 波 4：最終混戰
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'kamikaze' },
+      { t: 10, type: 'sweeper' },
+      { t: 20, type: 'weaver' },
+      { t: 30, type: 'diver' },
+      { t: 40, type: 'kamikaze' },
+      { t: 50, type: 'strafe' },
+      { t: 60, type: 'sweeper' },
+      { t: 70, type: 'weaver' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 5：FINAL BOSS
     [
       { t: 0, type: 'boss' },
     ],

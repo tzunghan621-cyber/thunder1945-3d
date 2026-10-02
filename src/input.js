@@ -24,8 +24,8 @@ window.addEventListener('keydown', e => {
     if (idx >= 0) window.__spawnEnemy(TEST_TYPES[idx]);
   }
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
-  if (e.key === 'Enter' && G.state === 'levelclear') { G.state = 'playing'; }
-  if (e.key === 'Enter' && G.state === 'gameover') { if (window.__restart) window.__restart(); }
+  if (e.key === 'Enter' && G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); }
+  if (e.key === 'Enter' && (G.state === 'gameover' || G.state === 'victory')) { if (window.__restart) window.__restart(G.state === 'victory'); }
   if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireQueued = true; // 飛彈發射
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
@@ -48,8 +48,8 @@ canvas.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
     // 選單/暫停畫面：觸控即開始/繼續（手機無鍵盤 Enter）
     if (G.state === 'menu') { G.state = 'playing'; continue; }
-    if (G.state === 'levelclear') { G.state = 'playing'; continue; }
-    if (G.state === 'gameover') { if (window.__restart) window.__restart(); continue; }
+    if (G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); continue; }
+    if (G.state === 'gameover' || G.state === 'victory') { if (window.__restart) window.__restart(G.state === 'victory'); continue; }
     if (G.paused) { G.paused = false; continue; }
     const { x, y } = toScreen(t);
     if (x < window.innerWidth / 2) {
@@ -85,9 +85,9 @@ canvas.addEventListener('touchend', e => {
 // 滑鼠點擊：選單/暫停畫面即開始/繼續；gameover 即重開
 canvas.addEventListener('click', () => {
   if (G.state === 'menu') G.state = 'playing';
-  else if (G.state === 'levelclear') { G.state = 'playing'; }
+  else if (G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); }
   else if (G.paused) G.paused = false;
-  else if (G.state === 'gameover' && window.__restart) window.__restart();
+  else if (G.state === 'gameover' || G.state === 'victory') { if (window.__restart) window.__restart(G.state === 'victory'); }
 });
 
 /** 回傳正規化移動向量 {x, y}（鍵盤 + 觸控搖桿合成）。

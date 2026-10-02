@@ -11,7 +11,7 @@ import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallback } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
-import { updateWaves, resetWaves } from './waves.js';
+import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS } from './waves.js';
 import { updatePowerups, resetPowerups, setPickupCallback } from './powerups.js';
 import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
 
@@ -51,7 +51,7 @@ async function init() {
       clearTimer -= dt;
       if (clearTimer <= 0) {
         G.state = 'playing';
-        resetWaves(); // 下一輪波次
+        resetWaves(getLevel() + 1); // 推進下一關
       }
       return;
     }
@@ -104,10 +104,19 @@ async function init() {
   resetWaves();
   requestAnimationFrame(loop);
 
-  // boss 死亡 → 關卡完成
+  // boss 死亡回呼（enemies.js 呼叫）→ 只負責視覺，關卡推進由 waves.js 偵測
   setBossDefeatedCallback(() => {
-    G.state = 'levelclear';
-    clearTimer = 180; // 3s 顯示 LEVEL CLEAR
+    // boss 爆炸特效由 killEnemy 內 spawnExplosion 處理
+  });
+
+  // 關卡完成回呼（waves.js 最後一波完成時呼叫）
+  setLevelCompleteCallback((completedLevel) => {
+    if (completedLevel >= TOTAL_LEVELS) {
+      G.state = 'victory';
+    } else {
+      G.state = 'levelclear';
+      clearTimer = 180; // 3s
+    }
   });
 
   // 道具拾取 → 提示（main.js 註冊，避免 powerups↔ui 循環 import）
@@ -117,17 +126,19 @@ async function init() {
     showToast(names[type] || '', colors[type] || '#fff');
   });
 
-  // 重開遊戲（gameover 後 Enter/觸控/點擊）
-  window.__restart = function () {
+  // 重開遊戲（gameover 接關 / victory 全新開始）。fresh=true 時從第 1 關、分數歸零。
+  window.__restart = function (fresh) {
     G.state = 'playing';
-    G.score = 0;
+    if (fresh) {
+      G.score = 0;
+      G.powerLevel = 0;
+      G.shield = false;
+    }
+    // 接關（fresh=false）保留：score、powerLevel、shield、level
     G.combo = 0;
     G.comboTimer = 0;
-    G.powerLevel = 0;
-    G.shield = false;
-    G.cooldownBuff = 0;
+    G.cooldownBuff = 0; // 限時 buff 重置
     G.lives = 3;
-    G.level = 1;
     G.time = 0;
     G.pShootTimer = 0;
     G.pInvincible = 0;
@@ -136,9 +147,16 @@ async function init() {
     resetPlayer();
     resetBullets();
     resetEnemies();
-    resetWaves();
+    resetWaves(fresh ? 1 : G.level); // 接關：從當前關；全新：第 1 關
     resetParticles();
     resetPowerups();
+  };
+
+  // 推進下一關（levelclear 後 Enter/觸控/點擊）
+  window.__advanceLevel = function () {
+    if (G.state !== 'levelclear') return;
+    G.state = 'playing';
+    resetWaves(getLevel() + 1);
   };
 
   // debug：?debug=1 暴露狀態（沿用前作慣例）
