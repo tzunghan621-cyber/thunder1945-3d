@@ -19,7 +19,9 @@ M3a wave 系統 + 3 種敵機（2026-10-01）：waves.js 波次排程（讀 WAVE
 M3b boss + 剩餘敵機 + 測試模式（2026-10-01）：boss（hp50、sine 擺動、定時朝玩家發子彈）、sweeper 橫掃、kamikaze 快速直衝、敵機子彈碰撞、LEVEL CLEAR 畫面、?test=1&debug=1 按 1-6 生成各型敵機。
 M4a combo 計分（2026-10-02）：擊落 combo+1、3s 內沒擊落/受擊歸零、倍率 1+floor(combo/5) 上限 x5、HUD COMBO 顯示。
 M4b 道具掉落（2026-10-02）：powerups.js 新模組；擊落 25% 掉 1 個、飄向玩家、碰到拾取；power 火力升級（多發時間差 + 多目標散射 1/2/3/4 發 + 冷卻-0.08s/級上限3）/shield 護盾（擋一次撞擊）/cooldown 冷卻減半10s；HUD PW/SHIELD。
-M4 起（特效）、M5 環境、M6 6 關完整。
+M4c 特效（2026-10-02）：屏幕震動（擊落/受擊/護盾）、受擊閃白、道具拾取提示；index.html 加 #flash/#toast 層。
+M6 6 關完整 + 接關（2026-10-03）：config WAVE.level1-6 逐關加難（每關 5 波、末波 boss）；waves.js 多關推進（boss 死→LEVEL CLEAR→下一關、第 6 關→ALL CLEAR 勝利畫面）；gameover 接關（保留分數/火力/護盾、從死掉那關重開）；victory 重開（全新第 1 關）；HUD LV+WAVE/總波數。
+M5 環境細化（海/天/島）+ 音效、M7 GLTF 模型替換（可選）。
 
 ## 架構原則
 
