@@ -11,6 +11,7 @@ import { killEnemy } from './enemies.js';
 import { spawnExplosion } from './particles.js';
 import { player } from './player.js';
 import { islands } from './three-setup.js';
+import { consumeShield, tryPickup } from './powerups.js';
 
 /** 線段（a→b）是否穿過以 c 為中心、半徑 r 的球。 */
 function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
@@ -91,14 +92,33 @@ export function checkCollisions() {
     const dz = player.pos.z - isl.position.z;
     const rr = player.hitboxRadius + isl.userData.hitR;
     if (dx * dx + dy * dy + dz * dz < rr * rr) {
-      playerHit();
+      playerHit(false); // 島撞擊不消耗護盾
       break;
+    }
+  }
+
+  // ---- 玩家 vs 道具（拾取）----
+  for (let i = G.powerups.length - 1; i >= 0; i--) {
+    const p = G.powerups[i];
+    const dx = player.pos.x - p.pos.x;
+    const dy = player.pos.y - p.pos.y;
+    const dz = player.pos.z - p.pos.z;
+    const rr = player.hitboxRadius + p.radius;
+    if (dx * dx + dy * dy + dz * dz < rr * rr) {
+      tryPickup(p);
     }
   }
 }
 
-/** 玩家被擊中：扣命 + 無敵期 + 爆炸 + combo 歸零。回傳 true（命扣完）。 */
-function playerHit() {
+/** 玩家被擊中：扣命 + 無敵期 + 爆炸 + combo 歸零。回傳 true（命扣完）。
+ *  shielded=false 時不消耗護盾（島撞擊）。 */
+function playerHit(shielded = true) {
+  // 護盾擋擊（不扣命、不中斷 combo）
+  if (shielded && consumeShield()) {
+    spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x44aaff);
+    G.pInvincible = 45; // 短無敵防連撞
+    return false;
+  }
   G.lives -= 1;
   G.pInvincible = 90; // 1.5s 無敵
   G.combo = 0;        // 受擊 combo 中斷

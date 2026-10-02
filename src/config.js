@@ -167,3 +167,13 @@ export const COMBO = {
   window: 180,   // 3s（60fps 幀單位）
   maxMult: 5,
 };
+
+// 道具（擊落掉落、飄向玩家、碰到拾取）。
+export const POWERUP = {
+  dropRate: 0.25,  // 擊落掉落機率
+  speed: 1.5,      // 朝玩家飄移速度
+  types: ['power', 'shield', 'cooldown'],
+  power:    { radius: 0.6, color: 0x44ff88 }, // 火力升級（冷卻 -0.08s/級，上限 3 級）
+  shield:   { radius: 0.6, color: 0x44aaff }, // 護盾（擋一次撞擊）
+  cooldown: { radius: 0.6, color: 0xffcc44 }, // 冷卻減半 10s
+};

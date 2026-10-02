@@ -12,6 +12,7 @@ import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallbac
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
 import { updateWaves, resetWaves } from './waves.js';
+import { updatePowerups, resetPowerups } from './powerups.js';
 import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
@@ -61,6 +62,7 @@ async function init() {
     updateBullets(dt);
     updateEnemies(dt);
     updateEnemyBullets(dt);
+    updatePowerups(dt);
     checkCollisions();
     updateParticles(dt);
     updateTrails(dt);
@@ -107,6 +109,9 @@ async function init() {
     G.score = 0;
     G.combo = 0;
     G.comboTimer = 0;
+    G.powerLevel = 0;
+    G.shield = false;
+    G.cooldownBuff = 0;
     G.lives = 3;
     G.level = 1;
     G.time = 0;
@@ -119,6 +124,7 @@ async function init() {
     resetEnemies();
     resetWaves();
     resetParticles();
+    resetPowerups();
   };
 
   // debug：?debug=1 暴露狀態（沿用前作慣例）
@@ -130,6 +136,8 @@ async function init() {
     const en = await import('./enemies.js');
     window.__spawnEnemy = en.spawnEnemy;
     window.__killEnemy = en.killEnemy;
+    const pu = await import('./powerups.js');
+    window.__spawnPU = pu.spawnPowerup;
   }
 }
 

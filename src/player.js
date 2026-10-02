@@ -75,13 +75,17 @@ export function updatePlayer(dt) {
 export function tryFireMissile() {
   if (G.pShootTimer > 0) return false;
   fireBullet();
-  G.pShootTimer = PLAYER.missileCooldown;
+  // 冷卻：base - 火力等級*0.08s；cooldownBuff 期間再減半
+  let cd = PLAYER.missileCooldown - G.powerLevel * 0.08;
+  if (G.cooldownBuff > 0) cd *= 0.5;
+  G.pShootTimer = Math.max(0.2, cd);
   return true;
 }
 
-/** 每幀：冷卻倒數 + 無敵閃爍。dt 為幀單位。 */
+/** 每幀：冷卻倒數 + 無敵閃爍 + cooldownBuff 倒數。dt 為幀單位。 */
 export function updatePlayerTimers(dt) {
   if (G.pShootTimer > 0) G.pShootTimer -= dt;
+  if (G.cooldownBuff > 0) G.cooldownBuff -= dt;
   if (G.pInvincible > 0) {
     G.pInvincible -= dt;
     playerModel.group.visible = Math.floor(G.pInvincible / 4) % 2 === 0;

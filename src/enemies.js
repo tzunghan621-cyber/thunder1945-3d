@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { G, comboMult } from './game.js';
 import { ENEMIES, ENEMY_BULLET, COMBO } from './config.js';
 import { scene } from './three-setup.js';
+import { maybeDrop } from './powerups.js';
 
 // ---- 程序化幾何：敵機（紅褐色，nose 朝 -z）----
 function buildEnemyMesh(type) {
@@ -144,6 +145,7 @@ export function killEnemy(e) {
   const mult = comboMult();
   const pts = e.score * mult;
   G.score += pts;
+  maybeDrop(e.pos.x, e.pos.y, e.pos.z); // 擊落掉落道具
   e.mesh.visible = false;
   scene.remove(e.mesh);
   const i = G.enemies.indexOf(e);

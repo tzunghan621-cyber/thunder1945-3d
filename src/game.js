@@ -43,4 +43,10 @@ export const G = {
   keys: {},
   joy: { active: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 },
   fireQueued: false, // 本幀發射請求（空白鍵/觸右半屏），main.js 讀完清
+
+  // 道具
+  powerups: [],      // 道具集合（powerups.js 填充）
+  powerLevel: 0,     // 火力等級（0-3）
+  shield: false,     // 護盾（擋一次撞擊）
+  cooldownBuff: 0,   // 冷卻減半倒數（幀）
 };
