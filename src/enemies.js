@@ -43,12 +43,8 @@ export function updateEnemies(dt) {
         e.pos.z -= s.speed * dt; // 直線推進
         break;
       case 'diver': {
-        // 衝鋒：朝玩家 x/y 推進（快）
-        const dx = G.px - e.pos.x, dy = G.py - e.pos.y;
-        const d = Math.hypot(dx, dy) || 1;
-        e.pos.x += (dx / d) * s.speed * dt;
-        e.pos.y += (dy / d) * s.speed * dt;
-        e.pos.z -= s.speed * dt;
+        // 直線衝鋒：生成時鎖定玩家位置算出固定方向，沿該方向飛（可側移閃避）
+        e.pos.addScaledVector(e.dir, s.speed * dt);
         break;
       }
       case 'weaver':
@@ -82,6 +78,12 @@ export function spawnEnemy(type, opts = {}) {
     radius: s.hitboxRadius,
     score: s.score,
   };
+  // diver：鎖定朝玩家方向（生成時一次，之後直線飛）
+  if (type === 'diver') {
+    const dx = G.px - x, dy = G.py - y, dz = G.pz - s.spawnZ;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    e.dir = new THREE.Vector3(dx / d, dy / d, dz / d);
+  }
   mesh.position.copy(e.pos);
   scene.add(mesh);
   G.enemies.push(e);

@@ -108,6 +108,8 @@ async function init() {
     window.__player = player;
     const bl = await import('./bullets.js');
     window.__findLock = bl.findLockTarget;
+    const en = await import('./enemies.js');
+    window.__spawnEnemy = en.spawnEnemy;
   }
 }
 

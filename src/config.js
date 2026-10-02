@@ -58,9 +58,9 @@ export const ENEMIES = {
     xRange: 16,
   },
   diver: {
-    hp: 3,
+    hp: 2,
     score: 200,
-    speed: 1.5,          // 衝鋒速度（快，追玩家）
+    speed: 1.8,          // 衝鋒速度（直線飛，快但有預警可閃）
     hitboxRadius: 0.9,
     spawnZ: 140,
     despawnZ: -40,
