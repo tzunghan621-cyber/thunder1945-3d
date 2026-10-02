@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { CAMERA } from './config.js';
-import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast } from './ui.js';
+import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallback } from './enemies.js';

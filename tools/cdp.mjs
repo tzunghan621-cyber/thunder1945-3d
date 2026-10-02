@@ -24,6 +24,7 @@ import path from 'node:path';
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = process.env.CDP_PORT || '9333';
 const SCRATCH = 'C:/Users/USER/AppData/Local/hermes/cache/scratch';
+const USERDATA = path.join(SCRATCH, 'cdp-chrome-' + Date.now());
 
 async function getWsUrl() {
   for (let i = 0; i < 40; i++) {
@@ -58,6 +59,7 @@ async function main() {
     '--headless=new',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     '--no-sandbox', '--disable-gpu-sandbox',
+    `--user-data-dir=${USERDATA}`,
     `--remote-debugging-port=${PORT}`,
     '--window-size=900,1400',
     'about:blank',
@@ -87,6 +89,8 @@ async function main() {
 
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     await cdp.send('Page.navigate', { url });
     await sleep(6000); // three.js init + 前幾幀
 
