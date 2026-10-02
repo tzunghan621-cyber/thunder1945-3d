@@ -2,7 +2,7 @@
 //  ui.js — HUD + 選單 overlay（DOM，2D 疊在 WebGL 之上）。
 // ============================================================
 import { G, comboMult } from './game.js';
-import { getWave, getLevel, getWaveTotal } from './waves.js';
+import { getWave, getLevel, getWaveTotal, TOTAL_LEVELS } from './waves.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
@@ -60,7 +60,7 @@ export function updateUI() {
     menuEl.innerHTML = `LEVEL ${getLevel()} CLEAR!<br><span style="font-size:14px">SCORE ${G.score}<br>觸控 / Enter 進入第 ${getLevel() + 1} 關</span>`;
   } else if (G.state === 'victory') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">6 關全破！<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
+    menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">${TOTAL_LEVELS} 關全破！<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
   } else if (G.state === 'gameover') {
     menuEl.style.display = 'block';
     menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關）</span>`;

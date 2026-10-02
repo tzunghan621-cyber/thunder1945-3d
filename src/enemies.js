@@ -49,10 +49,6 @@ function buildEnemyMesh(type) {
   return g;
 }
 
-// ---- boss 死亡回呼（main.js 註冊，避免循環 import）----
-let onBossDefeated = null;
-export function setBossDefeatedCallback(fn) { onBossDefeated = fn; }
-
 /** 更新所有敵機（按型別推進 + boss 發子彈 + despawn）。dt 為幀單位。 */
 export function updateEnemies(dt) {
   // combo 倒數：window 內沒擊落就歸零
@@ -151,7 +147,6 @@ export function killEnemy(e) {
   scene.remove(e.mesh);
   const i = G.enemies.indexOf(e);
   if (i >= 0) G.enemies.splice(i, 1);
-  if (e.type === 'boss' && onBossDefeated) onBossDefeated();
   return pts;
 }
 

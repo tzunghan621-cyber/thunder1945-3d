@@ -8,7 +8,7 @@ import { CAMERA } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
-import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallback } from './enemies.js';
+import { updateEnemies, resetEnemies, updateEnemyBullets } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
 import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS } from './waves.js';
@@ -105,13 +105,8 @@ async function init() {
 
   // 啟動
   G.lastTime = performance.now() / 1000;
-  resetWaves();
+  resetWaves(1);
   requestAnimationFrame(loop);
-
-  // boss 死亡回呼（enemies.js 呼叫）→ 只負責視覺，關卡推進由 waves.js 偵測
-  setBossDefeatedCallback(() => {
-    // boss 爆炸特效由 killEnemy 內 spawnExplosion 處理
-  });
 
   // 關卡完成回呼（waves.js 最後一波完成時呼叫）
   setLevelCompleteCallback((completedLevel) => {

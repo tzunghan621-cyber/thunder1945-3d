@@ -16,7 +16,7 @@ export function comboMult() {
 
 // ---- 共享遊戲狀態（單一事實來源）----
 export const G = {
-  state: 'menu', // menu, playing, paused, gameover（完整狀態機見 state.js，M3+）
+  state: 'menu', // menu, playing, levelclear, victory, gameover, paused
   score: 0,
   highScore: parseInt(safeGetStorage(STORAGE_KEY, '0'), 10) || 0,
   combo: 0,        // 連續擊落數

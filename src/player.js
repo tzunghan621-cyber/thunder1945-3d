@@ -81,8 +81,8 @@ export function tryFireMissile() {
   clearVolleyLocks();
   _volley.left = 1 + G.powerLevel; // 火力等級 → 1/2/3/4 發
   _volley.timer = 0;
-  // 冷卻：base - 火力等級*0.08s；cooldownBuff 期間再減半
-  let cd = PLAYER.missileCooldown - G.powerLevel * 0.08;
+  // 冷卻：base - 火力等級*每級減少；cooldownBuff 期間再減半
+  let cd = PLAYER.missileCooldown - G.powerLevel * PLAYER.cooldownPerLevel;
   if (G.cooldownBuff > 0) cd *= 0.5;
   G.pShootTimer = Math.max(0.2, cd);
   return true;
@@ -96,7 +96,7 @@ export function updatePlayerTimers(dt) {
   if (_volley.left > 0) {
     _volley.timer -= dt;
     if (_volley.timer <= 0) {
-      const off = (1 - _volley.left) * 0.6; // 4發: 1.8/1.2/0.6/0
+      const off = (1 - _volley.left) * 0.6; // 單側散開：4發 -1.8,-1.2,-0.6,0（left 遞減）
       fireBullet(off);
       _volley.left--;
       _volley.timer = VOLLEY_GAP;

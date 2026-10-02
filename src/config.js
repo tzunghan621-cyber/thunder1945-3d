@@ -14,6 +14,7 @@ export const PLAYER = {
   bulletSpeed: 11,     // 飛彈速度（比子彈慢，飛彈感）
   bulletLifetime: 90,  // 飛彈生命（幀）
   missileCooldown: 30, // 發射冷卻（幀，0.5s）
+  cooldownPerLevel: 4.8, // 火力升級每級冷卻減少（幀；= 0.08s）
 };
 
 // 導引射擊：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
@@ -47,7 +48,7 @@ export const BULLET = {
   maxCount: 64,        // 子彈池上限
 };
 
-// 敵機（3 種：strafe 直線、diver 衝鋒、weaver 蛇行；後續擴 boss）。
+// 敵機（6 種：strafe 直線、diver 衝鋒、weaver 蛇行、sweeper 橫掃、kamikaze 快速直衝、boss 大型）。
 export const ENEMIES = {
   strafe: {
     hp: 2,
