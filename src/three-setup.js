@@ -60,12 +60,14 @@ scene.add(grid);
 
 // 遠景島嶼（程序化錐體，朝 -z 推進並循環）
 const islandMat = new THREE.MeshStandardMaterial({ color: 0x3a5a3a, roughness: 1 });
-const islands = [];
+export const islands = [];
+window.__islands = islands;
 for (let i = 0; i < 6; i++) {
   const r = 6 + Math.random() * 10;
   const h = 4 + Math.random() * 8;
   const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), islandMat);
   cone.position.set((Math.random() - 0.5) * 160, WORLD.seaY + h / 2 - 0.5, 60 + Math.random() * 140);
+  cone.userData.hitR = r * 0.5; // hitbox 半徑（cone 尖頂，用底半徑一半）
   scene.add(cone);
   islands.push(cone);
 }
@@ -78,11 +80,11 @@ camera.lookAt(0, 8, CAMERA.lookAhead);
 // 格線：texture offset 沿世界 -z 流動（plane 旋轉後 local y = 世界 z），無跳動。
 // 島嶼：朝 -z 推進，過頭後回 +z 遠處。
 let _WORLD_SCROLL = 0;
-window.__WORLD_SCROLL = () => gridTex.offset.y;
+window.__WORLD_SCROLL = () => _WORLD_SCROLL;
 export function updateWorld(dt) {
-  // 格線流動：每幀 offset 增加一格（10 單位），取模保持 [0,1)
+  // 格線流動：offset 減少 → 紋理朝 local +y（世界 -z）移動 → 朝玩家推進
   const cell = 10; // 每格 10 單位
-  _WORLD_SCROLL += (WORLD.scrollSpeed * dt) / cell;
+  _WORLD_SCROLL -= (WORLD.scrollSpeed * dt) / cell;
   gridTex.offset.y = _WORLD_SCROLL % 1;
   // 島嶼推進 + 循環
   for (const isl of islands) {

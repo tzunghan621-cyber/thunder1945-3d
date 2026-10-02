@@ -10,6 +10,7 @@ import { killBullet } from './bullets.js';
 import { killEnemy } from './enemies.js';
 import { spawnExplosion } from './particles.js';
 import { player } from './player.js';
+import { islands } from './three-setup.js';
 
 /** 線段（a→b）是否穿過以 c 為中心、半徑 r 的球。 */
 function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
@@ -77,6 +78,19 @@ export function checkCollisions() {
     if (dx * dx + dy * dy + dz * dz < rr * rr) {
       b.mesh.visible = false;
       G.enemyBullets.splice(i, 1);
+      playerHit();
+      break;
+    }
+  }
+
+  // ---- 玩家 vs 島嶼（無敵期跳過）----
+  if (G.pInvincible > 0) return;
+  for (const isl of islands) {
+    const dx = player.pos.x - isl.position.x;
+    const dy = player.pos.y - isl.position.y;
+    const dz = player.pos.z - isl.position.z;
+    const rr = player.hitboxRadius + isl.userData.hitR;
+    if (dx * dx + dy * dy + dz * dz < rr * rr) {
       playerHit();
       break;
     }
