@@ -120,6 +120,7 @@
 - **M4**：道具 + 計分 + 特效
   - **M4a**：combo 計分 ✅（2026-10-02，擊落 combo+1、3s 內沒擊落/受擊歸零、倍率 1+floor(combo/5) 上限 x5、HUD COMBO 顯示）
   - **M4b**：道具掉落 ✅（2026-10-02，powerups.js 新模組；擊落 25% 掉 1 個、飄向玩家、碰到拾取；power 火力升級(多發時間差+多目標散射1/2/3/4發+冷卻-0.08s/級上限3)/shield 護盾(擋一次撞擊)/cooldown 冷卻減半10s；HUD PW/SHIELD）
+  - **M4c**：特效 ✅（2026-10-02，屏幕震動 screenShake+getShake、受擊閃白 hitFlash、擊落震動、道具拾取提示 showToast；index.html 加 #flash/#toast 層）
 - **M5**：環境（海/天/島）+ 音效
 - **M6**：6 關完整 + 部署 Vercel
 - **M7**：GLTF 模型替換（可選，美化）
