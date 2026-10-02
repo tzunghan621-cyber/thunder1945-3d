@@ -7,8 +7,8 @@
 //  進場：+z 遠處生成、朝 -z 推進、過頭 despawn（boss 除外）。
 // ============================================================
 import * as THREE from 'three';
-import { G } from './game.js';
-import { ENEMIES, ENEMY_BULLET } from './config.js';
+import { G, comboMult } from './game.js';
+import { ENEMIES, ENEMY_BULLET, COMBO } from './config.js';
 import { scene } from './three-setup.js';
 
 // ---- 程序化幾何：敵機（紅褐色，nose 朝 -z）----
@@ -54,6 +54,11 @@ export function setBossDefeatedCallback(fn) { onBossDefeated = fn; }
 
 /** 更新所有敵機（按型別推進 + boss 發子彈 + despawn）。dt 為幀單位。 */
 export function updateEnemies(dt) {
+  // combo 倒數：window 內沒擊落就歸零
+  if (G.combo > 0) {
+    G.comboTimer -= dt;
+    if (G.comboTimer <= 0) G.combo = 0;
+  }
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
     const s = ENEMIES[e.type];
@@ -133,13 +138,18 @@ export function spawnEnemy(type, opts = {}) {
 
 /** 敵機被擊毀（碰撞模組呼叫）。回傳分數。 */
 export function killEnemy(e) {
-  G.score += e.score;
+  // combo：擊落 +1、重設倒數、按倍率計分
+  G.combo += 1;
+  G.comboTimer = COMBO.window;
+  const mult = comboMult();
+  const pts = e.score * mult;
+  G.score += pts;
   e.mesh.visible = false;
   scene.remove(e.mesh);
   const i = G.enemies.indexOf(e);
   if (i >= 0) G.enemies.splice(i, 1);
   if (e.type === 'boss' && onBossDefeated) onBossDefeated();
-  return e.score;
+  return pts;
 }
 
 /** 重置（重開遊戲時清空）。 */

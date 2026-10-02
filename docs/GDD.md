@@ -118,6 +118,7 @@
 - **M3a**：wave 系統 + 3 種敵機 ✅（2026-10-01，waves.js 波次排程 + strafe/diver 衝鋒/weaver 蛇行；HUD WAVE）
 - **M3b**：boss + 剩餘敵機 + 測試模式 ✅（2026-10-01，boss hp50 sine擺動+發子彈、sweeper/kamikaze、LEVEL CLEAR、?test=1 按1-6生成各型）
 - **M4**：道具 + 計分 + 特效
+  - **M4a**：combo 計分 ✅（2026-10-02，擊落 combo+1、3s 內沒擊落/受擊歸零、倍率 1+floor(combo/5) 上限 x5、HUD COMBO 顯示）
 - **M5**：環境（海/天/島）+ 音效
 - **M6**：6 關完整 + 部署 Vercel
 - **M7**：GLTF 模型替換（可選，美化）

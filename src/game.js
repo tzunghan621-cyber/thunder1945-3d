@@ -3,17 +3,24 @@
 //  座標慣例：x=左右, y=上下, z=前後（+z = 玩家機前方）。
 //  世界捲動：玩家機 z 固定於 0，世界/敵機/海面朝 -z 推進。
 // ============================================================
-import { PLAYER, STORAGE_KEY } from './config.js';
+import { PLAYER, STORAGE_KEY, COMBO } from './config.js';
 
 // ---- storage helper ----
 export function safeGetStorage(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }
 export function safeSetStorage(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+// combo 倍率：1 + floor(combo/5)，上限 COMBO.maxMult
+export function comboMult() {
+  return Math.min(1 + Math.floor(G.combo / 5), COMBO.maxMult);
+}
 
 // ---- 共享遊戲狀態（單一事實來源）----
 export const G = {
   state: 'menu', // menu, playing, paused, gameover（完整狀態機見 state.js，M3+）
   score: 0,
   highScore: parseInt(safeGetStorage(STORAGE_KEY, '0'), 10) || 0,
+  combo: 0,        // 連續擊落數
+  comboTimer: 0,   // combo 倒數（歸零前）
   lives: 3,
   level: 1,
   time: 0,        // 已流逝幀（60fps 幀單位，驅動動畫）

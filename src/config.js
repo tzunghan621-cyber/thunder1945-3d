@@ -161,3 +161,9 @@ export const ENEMY_BULLET = {
 
 // 高紀錄 / 存檔 key。
 export const STORAGE_KEY = 'thunder1945_3d_highscore';
+
+// combo 計分：擊落 +1，window 內沒擊落/受擊歸零；倍率 1+floor(combo/5)，上限 maxMult
+export const COMBO = {
+  window: 180,   // 3s（60fps 幀單位）
+  maxMult: 5,
+};

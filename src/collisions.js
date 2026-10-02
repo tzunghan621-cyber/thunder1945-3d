@@ -97,10 +97,11 @@ export function checkCollisions() {
   }
 }
 
-/** 玩家被擊中：扣命 + 無敵期 + 爆炸。回傳 true（命扣完）。 */
+/** 玩家被擊中：扣命 + 無敵期 + 爆炸 + combo 歸零。回傳 true（命扣完）。 */
 function playerHit() {
   G.lives -= 1;
   G.pInvincible = 90; // 1.5s 無敵
+  G.combo = 0;        // 受擊 combo 中斷
   spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x66aaff);
   if (G.lives <= 0) {
     G.state = 'gameover';

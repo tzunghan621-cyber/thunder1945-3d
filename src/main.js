@@ -105,6 +105,8 @@ async function init() {
   window.__restart = function () {
     G.state = 'playing';
     G.score = 0;
+    G.combo = 0;
+    G.comboTimer = 0;
     G.lives = 3;
     G.level = 1;
     G.time = 0;
@@ -127,6 +129,7 @@ async function init() {
     window.__findLock = bl.findLockTarget;
     const en = await import('./enemies.js');
     window.__spawnEnemy = en.spawnEnemy;
+    window.__killEnemy = en.killEnemy;
   }
 }
 
