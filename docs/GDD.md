@@ -116,7 +116,7 @@
 - **M2.7**：飛彈拖尾 + 敵機降速 ✅（2026-10-01，拖尾 object pool 256 + 橘色尾焰；敵機 0.9→0.5）
 - **M2.8**：拖尾加大加亮 + swept collision ✅（2026-10-01，拖尾 0.8 半徑/每幀 2 顆；子彈 vs 敵機改線段 vs 球修 tunneling）
 - **M3a**：wave 系統 + 3 種敵機 ✅（2026-10-01，waves.js 波次排程 + strafe/diver 衝鋒/weaver 蛇行；HUD WAVE）
-- **M3b**：boss + 剩餘敵機 + 測試模式
+- **M3b**：boss + 剩餘敵機 + 測試模式 ✅（2026-10-01，boss hp50 sine擺動+發子彈、sweeper/kamikaze、LEVEL CLEAR、?test=1 按1-6生成各型）
 - **M4**：道具 + 計分 + 特效
 - **M5**：環境（海/天/島）+ 音效
 - **M6**：6 關完整 + 部署 Vercel
