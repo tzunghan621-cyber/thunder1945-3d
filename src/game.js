@@ -21,6 +21,7 @@ export const G = {
   highScore: parseInt(safeGetStorage(STORAGE_KEY, '0'), 10) || 0,
   combo: 0,        // 連續擊落數
   comboTimer: 0,   // combo 倒數（歸零前）
+  killCount: 0,    // 累計擊落數（特效偵測增量用）
   lives: 3,
   level: 1,
   time: 0,        // 已流逝幀（60fps 幀單位，驅動動畫）

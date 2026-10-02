@@ -5,14 +5,14 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { CAMERA } from './config.js';
-import { updateUI } from './ui.js';
+import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets, setBossDefeatedCallback } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles, updateTrails } from './particles.js';
 import { updateWaves, resetWaves } from './waves.js';
-import { updatePowerups, resetPowerups } from './powerups.js';
+import { updatePowerups, resetPowerups, setPickupCallback } from './powerups.js';
 import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
@@ -42,7 +42,9 @@ async function init() {
   const camPos = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead);
+  const shakeTmp = new THREE.Vector3();
   let clearTimer = 0; // levelclear 倒數
+  let _prevKill = 0; // 擊落震動偵測
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -64,6 +66,9 @@ async function init() {
     updateEnemyBullets(dt);
     updatePowerups(dt);
     checkCollisions();
+    // 擊落震動（偵測 killCount 增量）
+    if (G.killCount > _prevKill) screenShake(2 + Math.min(G.killCount - _prevKill, 3));
+    _prevKill = G.killCount;
     updateParticles(dt);
     updateTrails(dt);
     updateWorld(dt);
@@ -73,10 +78,12 @@ async function init() {
     // 平滑焦點跟隨玩家（lag 同時作用於位置與看向點 → 朝向不變）
     focus.lerp(player.pos, CAMERA.lerp);
     camPos.copy(focus).add(CAMERA.offset);
-    camera.position.copy(camPos);
+    const sh = getShake();
+    camera.position.copy(camPos).add(shakeTmp.set(sh.x, sh.y, 0));
     lookTarget.copy(focus).add(lookOffset);
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);
+    tickShake(G.dt); tickFlash(G.dt); tickToast(G.dt);
     updateUI();
   }
 
@@ -101,6 +108,13 @@ async function init() {
   setBossDefeatedCallback(() => {
     G.state = 'levelclear';
     clearTimer = 180; // 3s 顯示 LEVEL CLEAR
+  });
+
+  // 道具拾取 → 提示（main.js 註冊，避免 powerups↔ui 循環 import）
+  setPickupCallback(type => {
+    const names = { power: '火力升級!', shield: '護盾!', cooldown: '冷卻減半!' };
+    const colors = { power: '#44ff88', shield: '#44aaff', cooldown: '#ffcc44' };
+    showToast(names[type] || '', colors[type] || '#fff');
   });
 
   // 重開遊戲（gameover 後 Enter/觸控/點擊）

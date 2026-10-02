@@ -12,6 +12,7 @@ import { spawnExplosion } from './particles.js';
 import { player } from './player.js';
 import { islands } from './three-setup.js';
 import { consumeShield, tryPickup } from './powerups.js';
+import { hitFlash, screenShake } from './ui.js';
 
 /** 線段（a→b）是否穿過以 c 為中心、半徑 r 的球。 */
 function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
@@ -116,6 +117,8 @@ function playerHit(shielded = true) {
   // 護盾擋擊（不扣命、不中斷 combo）
   if (shielded && consumeShield()) {
     spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x44aaff);
+    hitFlash('#44aaff');
+    screenShake(3);
     G.pInvincible = 45; // 短無敵防連撞
     return false;
   }
@@ -123,6 +126,8 @@ function playerHit(shielded = true) {
   G.pInvincible = 90; // 1.5s 無敵
   G.combo = 0;        // 受擊 combo 中斷
   spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x66aaff);
+  hitFlash('#ff5544');
+  screenShake(6);
   if (G.lives <= 0) {
     G.state = 'gameover';
   }

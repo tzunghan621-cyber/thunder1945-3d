@@ -87,8 +87,11 @@ export function consumeShield() {
 }
 
 /** 玩家碰到道具 → 拾取（collisions.js 呼叫）。回傳 true = 已拾取。 */
+let onPickup = null;
+export function setPickupCallback(fn) { onPickup = fn; }
 export function tryPickup(p) {
   applyPowerup(p.type);
+  if (onPickup) onPickup(p.type);
   p.mesh.visible = false;
   scene.remove(p.mesh);
   const i = G.powerups.indexOf(p);

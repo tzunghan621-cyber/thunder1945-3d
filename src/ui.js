@@ -6,6 +6,44 @@ import { getWave } from './waves.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
+const flashEl = document.getElementById('flash');
+const toastEl = document.getElementById('toast');
+
+// ---- 特效 ----
+let _shake = 0; // 屏幕震動強度（main.js draw 讀取，每幀衰減）
+export function screenShake(amount) { _shake = Math.max(_shake, amount); }
+export function tickShake(dt) { if (_shake > 0) _shake = Math.max(0, _shake - 0.5 * dt); }
+export function getShake() {
+  if (_shake <= 0) return { x: 0, y: 0 };
+  return { x: (Math.random() - 0.5) * _shake, y: (Math.random() - 0.5) * _shake };
+}
+
+let _flashT = 0;
+export function hitFlash(color = '#ff5544') {
+  flashEl.style.background = color;
+  flashEl.style.opacity = '0.45';
+  _flashT = 12;
+}
+export function tickFlash(dt) {
+  if (_flashT > 0) {
+    _flashT -= dt;
+    flashEl.style.opacity = String(Math.max(0, _flashT / 12) * 0.45);
+  }
+}
+
+let _toastT = 0;
+export function showToast(text, color = '#fff') {
+  toastEl.textContent = text;
+  toastEl.style.color = color;
+  toastEl.style.opacity = '1';
+  _toastT = 60;
+}
+export function tickToast(dt) {
+  if (_toastT > 0) {
+    _toastT -= dt;
+    if (_toastT <= 0) toastEl.style.opacity = '0';
+  }
+}
 
 export function updateUI() {
   const cd = G.pShootTimer > 0 ? 'CD' : 'RDY';

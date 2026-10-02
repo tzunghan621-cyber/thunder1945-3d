@@ -145,6 +145,7 @@ export function killEnemy(e) {
   const mult = comboMult();
   const pts = e.score * mult;
   G.score += pts;
+  G.killCount++; // 特效偵測（main.js 讀增量觸發震動）
   maybeDrop(e.pos.x, e.pos.y, e.pos.z); // 擊落掉落道具
   e.mesh.visible = false;
   scene.remove(e.mesh);
