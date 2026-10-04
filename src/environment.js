@@ -1,19 +1,29 @@
 // ============================================================
-//  environment.js — 環境細化：海面波浪動畫、天空、島嶼細節、各關色調。
-//  由 three-setup.js 建立基礎場景，此模組在其上疊加動態效果。
+//  environment.js — 環境：海面波浪、天空、各關色調 + 道具（prop pool）。
+//  各關道具（L1 浮標 / L2 風暴雨+閃電 / L3 港口礁石+燈塔+起重機+防波堤）
+//  跟隨世界推進並循環；換 GLTF 道具只改 buildPropMesh（M8）。
 // ============================================================
 import * as THREE from 'three';
 import { scene, sea, islands } from './three-setup.js';
 import { WORLD } from './config.js';
 
-// ---- 各關環境色調 ----
+// ---- 各關環境色調（L1-3：外海/風暴/港口；L4-6：暗色漸進，城市/要塞道具待補）----
 const LEVEL_THEMES = [
-  { sky: 0x87ceeb, sea: 0x1a4a6e, fog: 0x87ceeb, fogNear: 80, fogFar: 300 },   // L1 太平洋（明亮）
-  { sky: 0x6bb8d4, sea: 0x15405e, fog: 0x6bb8d4, fogNear: 70, fogFar: 280 },   // L2 珊瑚海（略深）
-  { sky: 0x4a90b8, sea: 0x0e3050, fog: 0x4a90b8, fogNear: 60, fogFar: 250 },   // L3 中途島（灰藍）
-  { sky: 0x3a7090, sea: 0x0a2540, fog: 0x3a7090, fogNear: 50, fogFar: 220 },   // L4 瓜達卡納爾（陰沉）
-  { sky: 0x2a5070, sea: 0x081e35, fog: 0x2a5070, fogNear: 45, fogFar: 200 },   // L5 萊特灣（暗）
-  { sky: 0x1a3050, sea: 0x051525, fog: 0x1a3050, fogNear: 40, fogFar: 180 },   // L6 沖繩（最暗）
+  { sky: 0x87ceeb, sea: 0x1a4a6e, fog: 0x87ceeb, fogNear: 80, fogFar: 300, cloud: 0xffffff, cloudOp: 0.4, wave: 1.0 }, // L1 外海巡邏（明亮）
+  { sky: 0x39485a, sea: 0x0a2030, fog: 0x44505e, fogNear: 60, fogFar: 240, cloud: 0x556070, cloudOp: 0.7, wave: 2.2 }, // L2 風暴走廊（陰暗、大浪）
+  { sky: 0x5a8aa8, sea: 0x0e3050, fog: 0x5a8aa8, fogNear: 60, fogFar: 250, cloud: 0xdde8ee, cloudOp: 0.5, wave: 1.4 }, // L3 港口接舷（灰藍）
+  { sky: 0x3a7090, sea: 0x0a2540, fog: 0x3a7090, fogNear: 50, fogFar: 220, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L4 城市深處
+  { sky: 0x2a5070, sea: 0x081e35, fog: 0x2a5070, fogNear: 45, fogFar: 200, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L5 天穹外環
+  { sky: 0x1a3050, sea: 0x051525, fog: 0x1a3050, fogNear: 40, fogFar: 180, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L6 天穹核心
+];
+
+// ---- 各關道具（prop pool）：{ type, count } ----
+const LEVEL_PROPS = [
+  [ { type: 'buoy', count: 6 } ], // L1 外海：航浮標
+  [ ],                            // L2 風暴：雨+閃電（獨立池，不進 pool）
+  [ { type: 'rock', count: 8 }, { type: 'lighthouse', count: 2 },
+    { type: 'crane', count: 4 }, { type: 'break', count: 5 } ], // L3 港口
+  [ ], [ ], [ ],                  // L4-6：待補（城市/要塞）
 ];
 
 // ---- 天空穹頂（大球體 + 漸層 shader）----
@@ -48,18 +58,18 @@ function createSkyDome() {
 }
 const skyDome = createSkyDome();
 
-// ---- 海面波浪動畫（vertex displacement）----
-// sea 已在 three-setup.js 建立為 64×64 分段平面
+// ---- 海面波浪動畫（vertex displacement；振幅依關卡 wave）----
 let waveTime = 0;
+let waveAmp = 1.0;
 function updateWaves(dt) {
   waveTime += dt * 0.02;
   const pos = sea.geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
-    const wave = Math.sin(x * 0.05 + waveTime) * 0.3
-              + Math.cos(z * 0.03 + waveTime * 0.7) * 0.2
-              + Math.sin((x + z) * 0.02 + waveTime * 1.3) * 0.15;
+    const wave = (Math.sin(x * 0.05 + waveTime) * 0.3
+               + Math.cos(z * 0.03 + waveTime * 0.7) * 0.2
+               + Math.sin((x + z) * 0.02 + waveTime * 1.3) * 0.15) * waveAmp;
     pos.setY(i, wave);
   }
   pos.needsUpdate = true;
@@ -95,17 +105,135 @@ for (let i = 0; i < 8; i++) {
   clouds.push(cloud);
 }
 
-// ---- 各關色調切換 ----
+// ---- 道具（prop pool）----
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.9 });
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6a6a72, roughness: 0.8 });
+const craneMat = new THREE.MeshStandardMaterial({ color: 0x886633, roughness: 0.7, metalness: 0.3 });
+
+/** 建道具幾何（換 GLTF 只改此處，M8）。 */
+function buildPropMesh(type) {
+  const g = new THREE.Group();
+  if (type === 'buoy') {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 1.6, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff6622, roughness: 0.6 }));
+    body.position.y = 0.6;
+    g.add(body);
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffaa44 }));
+    light.position.y = 1.6;
+    g.add(light);
+  } else if (type === 'rock') {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(2 + Math.random() * 2, 3 + Math.random() * 3, 6), rockMat);
+    m.position.y = 1.2;
+    g.add(m);
+  } else if (type === 'lighthouse') {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 8, 10),
+      new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.7 }));
+    tower.position.y = 4;
+    g.add(tower);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: 0.7 }));
+    band.position.y = 5.5;
+    g.add(band);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffee88 }));
+    lamp.position.y = 8.5;
+    g.add(lamp);
+  } else if (type === 'crane') {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), craneMat);
+    base.position.y = 0.5;
+    g.add(base);
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 0.6), craneMat);
+    mast.position.y = 6.5;
+    g.add(mast);
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 10), craneMat);
+    jib.position.set(0, 12, -3);
+    g.add(jib);
+  } else if (type === 'break') {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 1.6, 3), stoneMat);
+    wall.position.y = 0.8;
+    g.add(wall);
+    for (let i = 0; i < 3; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(1 + Math.random(), 6, 5), rockMat);
+      b.position.set((Math.random() - 0.5) * 10, 1.6, (Math.random() - 0.5) * 2);
+      b.scale.y = 0.7;
+      g.add(b);
+    }
+  }
+  return g;
+}
+
+let props = [];
+function clearProps() {
+  for (const p of props) scene.remove(p.mesh);
+  props = [];
+}
+function buildProps(level) {
+  for (const cfg of (LEVEL_PROPS[level - 1] || [])) {
+    for (let i = 0; i < cfg.count; i++) {
+      const mesh = buildPropMesh(cfg.type);
+      mesh.position.set((Math.random() - 0.5) * 120, 0, -40 + Math.random() * 240);
+      scene.add(mesh);
+      props.push({ type: cfg.type, mesh, bob: Math.random() * Math.PI * 2 });
+    }
+  }
+}
+
+// ---- 暴雨（L2 風暴；細長透明盒，快速下落 + 跟隨世界）----
+const RAIN_COUNT = 80;
+const rainGeo = new THREE.BoxGeometry(0.06, 2.5, 0.06);
+const rainMat = new THREE.MeshBasicMaterial({ color: 0x99bbee, transparent: true, opacity: 0.35 });
+const rain = [];
+for (let i = 0; i < RAIN_COUNT; i++) {
+  const m = new THREE.Mesh(rainGeo, rainMat);
+  m.visible = false;
+  scene.add(m);
+  rain.push({ m, x: (Math.random() - 0.5) * 160, y: Math.random() * 50, z: 10 + Math.random() * 180 });
+}
+let rainOn = false;
+function setRain(on) {
+  rainOn = on;
+  for (const r of rain) r.m.visible = on;
+}
+
+// ---- 閃電（L2 ；方向光瞬間提亮 + 衰減）----
+const flashLight = new THREE.DirectionalLight(0xddeeff, 0);
+flashLight.position.set(0, 60, 40);
+scene.add(flashLight);
+let boltTimer = 0;
+let boltFlash = 0;
+
+// ---- 各關切換 ----
+let currentLevel = 1;
 export function setEnvironmentLevel(level) {
+  currentLevel = level;
   const theme = LEVEL_THEMES[Math.min(level - 1, LEVEL_THEMES.length - 1)];
-  // 天空
+  // 天空/海/霧
   scene.background = new THREE.Color(theme.fog);
   scene.fog = new THREE.Fog(theme.fog, theme.fogNear, theme.fogFar);
-  // 海面
   sea.material.color.set(theme.sea);
-  // 天空穹頂
   skyDome.material.uniforms.topColor.value.set(theme.sky);
   skyDome.material.uniforms.bottomColor.value.set(theme.fog);
+  // 雲（顏色/濃度）
+  for (const c of clouds) {
+    c.material.color.set(theme.cloud);
+    c.material.opacity = theme.cloudOp;
+  }
+  // 波浪振幅
+  waveAmp = theme.wave;
+  // 島嶼：L1/L4-6 顯示（L2 風暴、L3 港口不顯示）
+  const showIslands = level === 1 || level >= 4;
+  for (const isl of islands) {
+    isl.visible = showIslands;
+    if (isl.userData.veg) isl.userData.veg.visible = showIslands;
+  }
+  // 道具
+  clearProps();
+  buildProps(level);
+  // 風暴
+  setRain(level === 2);
+  boltFlash = 0;
+  boltTimer = 60;
 }
 
 // ---- 每幀更新 ----
@@ -124,6 +252,35 @@ export function updateEnvironment(dt) {
       }
     }
   }
+  // 道具推進 + 循環（浮標上下浮動）
+  for (const p of props) {
+    p.mesh.position.z -= WORLD.scrollSpeed * dt;
+    if (p.type === 'buoy') {
+      p.bob += dt * 0.05;
+      p.mesh.position.y = Math.sin(p.bob) * 0.25;
+    }
+    if (p.mesh.position.z < -60) {
+      p.mesh.position.z = 200 + Math.random() * 60;
+      p.mesh.position.x = (Math.random() - 0.5) * 120;
+    }
+  }
+  // 雨（L2）
+  if (rainOn) {
+    for (const r of rain) {
+      r.y -= 4 * dt;
+      r.z -= WORLD.scrollSpeed * 0.5 * dt;
+      if (r.y < 0) { r.y = 50; r.x = (Math.random() - 0.5) * 160; }
+      if (r.z < -40) r.z = 180;
+      r.m.position.set(r.x, r.y, r.z);
+    }
+  }
+  // 閃電（L2）：隨機觸發 + 衰減
+  if (currentLevel === 2) {
+    boltTimer -= dt;
+    if (boltTimer <= 0) { boltFlash = 1; boltTimer = 120 + Math.random() * 240; }
+  }
+  boltFlash *= Math.pow(0.9, dt);
+  flashLight.intensity = boltFlash * 3;
   // 雲漂移
   for (const c of clouds) {
     c.position.z -= WORLD.scrollSpeed * 0.3 * dt;
@@ -133,5 +290,5 @@ export function updateEnvironment(dt) {
   skyDome.position.z = 0;
 }
 
-// 初始化：設第 1 關色調
+// 初始化：設第 1 關
 setEnvironmentLevel(1);

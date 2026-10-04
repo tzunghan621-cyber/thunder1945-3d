@@ -6,7 +6,7 @@
 ## 定位
 
 Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體/地形/特效全 3D。
-核心體驗：**駕駛戰機擊退一波波敵機，擊落關卡 Boss**（6 關：外海→海岸→城市→天穹要塞）。
+核心體驗：**駕駛戰機擊退一波波敵機，擊落關卡 Boss**（6 關：外海→風暴→港口→城市→天穹要塞）。
 > 由 2D 前作 `thunder1945` 演化而來，玩法架構沿用，視覺/音效全面 3D 化。
 
 ## 與 2D 前作的關鍵差異
@@ -62,12 +62,12 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊
 - boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）；**6 關各異幾何 + 行為折在 `bosses.js`**（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心），enemies.js 的 type==='boss' delegate 過去
 
-## 關卡系統（6 關：外海→海岸→城市→天穹要塞）
+## 關卡系統（6 關：外海→風暴→港口→城市→天穹要塞）
 
 - 外海巡邏→風暴走廊→港口接舷→城市深處→天穹外環→天穹核心（`LEVEL_NAMES`）
 - 每關：波次腳本（`config.js` WAVE.levelN）→ 關卡 boss → LEVEL CLEAR → 下一關
 - 各關：boss 依 `BOSS_MODES` 不同模式（血量/移動/發子彈）+ `BOSS_NAMES` 名字/種別
-- 環境色調（海/天/島細化）+ 音效：M5 已做（environment.js 海面波浪/天空穹頂/雲/島嶼植被/6 關色調 + audio.js WebAudio SFX/BGM）
+- 環境色調 + 道具池（海/天/島/浮標/風暴/港口）+ 音效：M5 色調 + M8.5 道具池（L1-3：外海浮標/風暴雨+閃電/港口礁石+燈塔+起重機+防波堤；L4-6 待補）
 - 起步 scope：先 1 關 + 3~5 種敵機 + 1 boss 跑通，再擴 6 關（已完成）
 
 ## 計分 / 道具 / 操作
@@ -107,7 +107,7 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 | `game.js` | ✅ | 共享狀態 G + storage helper |
 | `waves.js` | ✅ | 波次排程（讀 WAVE.levelN 腳本逐波生成、波間歇、多關推進、關卡完成回呼） |
 | `powerups.js` | ✅ | 道具（擊落掉落、飄向玩家、拾取：power/shield/cooldown） |
-| `environment.js` | ✅ | 環境細化：海面波浪、天空穹頂、雲、島嶼植被、各關色調（M5） |
+| `environment.js` | ✅ | 環境：海面波浪（振幅依關卡）、天空穹頂、雲、島嶼植被、各關色調 + 道具池（L1 浮標 / L2 風暴雨+閃電+大浪 / L3 港口礁石+燈塔+起重機+防波堤；L4-6 待補）（M5/M8.5） |
 | `audio.js` | ✅ | WebAudio SFX（發射/爆炸/受擊/道具）+ 簡易 BGM（M5，純合成無外部音檔） |
 | `state.js` | 規劃 | 完整狀態機 + 存檔（M3+） |
 
@@ -139,4 +139,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M6.9**：劇情落地 ✅（2026-10-05，現代空軍/近未來背景進程式：LEVEL_NAMES 中文 6 關 + BOSS_NAMES 6 種 boss 名/種別 + STORY 選單背景 + 過關顯示下一 boss + boss 登場 toast 名字 + victory/gameover 劇情結尾）
 - **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異；已排進 6 關 WAVE 依關卡主題配置）
 - **M7.5**：boss 獨立模組 + 6 關各異模型 ✅（2026-10-05，boss 幾何/行為從 enemies.js 抽出到 `bosses.js`：6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動）
-- **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh 改回 GLTFLoader）
+- **M8.5**：場景 6 關視覺差異化（L1-3）✅（2026-10-05，environment.js 加道具池 prop pool：L1 外海航浮標（上下浮動）/ L2 風暴（80 雨絲+閃電方向光+大浪振幅×2.2+灰雲+無島嶼）/ L3 港口（礁石+燈塔+起重機+防波堤，無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；buildPropMesh 抽象層可換 GLTF（M8）；L4-6 城市/要塞道具待補）
+- **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

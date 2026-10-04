@@ -180,7 +180,7 @@ export const ENEMY_MISSILE = {
 // 波次（6 關）。每關 5 波（前 4 波雜兵 + 第 5 波 boss）。
 // 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選）, y: 生成 y（可選） }
 // 波間歇：WAVE.gap（幀）。
-// 敵機配置依關卡主題：L1-2 海關（drone/missile）、L3-4 海岸/城市（gunship/turret）、L5-6 要塞（全型混戰）。
+// 敵機配置依關卡主題：L1-2 外海/風暴（drone/missile）、L3-4 港口/城市（gunship/turret）、L5-6 要塞（全型混戰）。
 export const WAVE = {
   gap: 120, // 波間歇（幀，2s）
   level1: [
@@ -449,7 +449,7 @@ export const BOSS_ENRAGE = {
   bulletSpeedMul: 1.3,  // 子彈速度 ×1.3
 };
 
-// 關卡名稱（顯示用）——劇情：外海→海岸→城市→天穹要塞。
+// 關卡名稱（顯示用）——劇情：外海→風暴→港口→城市→天穹要塞。
 export const LEVEL_NAMES = [
   '外海巡邏',
   '風暴走廊',
