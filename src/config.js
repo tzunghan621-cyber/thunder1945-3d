@@ -7,7 +7,7 @@
 // 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
 export const PLAYER = {
   speed: 1.4,          // 移動速度（world units / frame；2.2 太靈敏，1.4 約 0.6s 橫穿全場）
-  bounds: { xMin: -24, xMax: 24, yMin: 0.5, yMax: 16 }, // x/y 活動邊界框
+  bounds: { xMin: -30, xMax: 30, yMin: 0.5, yMax: 18 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
   // 射擊（飛彈式：手動發射 + 冷卻）
@@ -358,6 +358,18 @@ export const ENEMY_BULLET = {
   lifetime: 120,
   radius: 0.3,
   maxCount: 64,
+};
+
+// boss 模式（6 關各不同）。
+// move: sine 橫擺 / figure8 八字 / circle 圓周
+// fire: single 單發 / spread 三向扇 / burst 連發 / ring 環形
+export const BOSS_MODES = {
+  1: { hp: 50,  move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4 },
+  2: { hp: 70,  move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.5, spreadCount: 3 },
+  3: { hp: 90,  move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8 },
+  4: { hp: 120, move: 'circle',  fire: 'spread', radius: 16, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.7, spreadCount: 4 },
+  5: { hp: 150, move: 'figure8', fire: 'ring',   amp: 18, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8 },
+  6: { hp: 200, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6 },
 };
 
 // 高紀錄 / 存檔 key。

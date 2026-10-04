@@ -8,7 +8,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
-import { ENEMIES, ENEMY_BULLET, COMBO } from './config.js';
+import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES } from './config.js';
 import { scene } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 
@@ -83,13 +83,23 @@ export function updateEnemies(dt) {
         }
         break;
       case 'boss': {
-        if (e.pos.z > 80) e.pos.z -= s.speed * dt;
-        e.phase += s.sineFreq * dt;
-        e.pos.x = e.baseX + Math.sin(e.phase) * s.sineAmp;
+        const m = e.mode;
+        if (e.pos.z > 80) e.pos.z -= ENEMIES.boss.speed * dt;
+        e.phase += m.freq * dt;
+        if (m.move === 'sine') {
+          e.pos.x = e.baseX + Math.sin(e.phase) * m.amp;
+        } else if (m.move === 'figure8') {
+          e.pos.x = e.baseX + Math.sin(e.phase) * m.amp;
+          e.pos.y = 10 + Math.sin(e.phase * 2) * m.amp * 0.5;
+        } else { // circle
+          e.pos.x = e.baseX + Math.cos(e.phase) * m.amp;
+          e.pos.y = 10 + Math.sin(e.phase) * m.amp * 0.6;
+        }
+        // 發子彈（依模式，一次發全部；burst 用角度錯開成連發感）
         e.fireTimer = (e.fireTimer || 0) + dt;
-        if (e.fireTimer >= s.fireInterval) {
+        if (e.fireTimer >= m.fireInterval) {
           e.fireTimer = 0;
-          fireEnemyBullet(e.pos.x, e.pos.y, e.pos.z);
+          fireBossBullets(e, m);
         }
         break;
       }
@@ -127,6 +137,12 @@ export function spawnEnemy(type, opts = {}) {
     e.dir = new THREE.Vector3(dx / d, dy / d, dz / d);
   }
   if (type === 'sweeper') e.dirX = -Math.sign(x) || 1;
+  if (type === 'boss') {
+    // 依關卡設 boss 模式（血量/移動/發子彈），正規化 amp/freq 參數
+    const m = BOSS_MODES[G.level] || BOSS_MODES[1];
+    e.mode = { ...m, amp: m.sineAmp ?? m.amp ?? m.radius, freq: m.sineFreq ?? m.freq ?? 0.02 };
+    e.hp = m.hp;
+  }
   mesh.position.copy(e.pos);
   scene.add(mesh);
   G.enemies.push(e);
@@ -172,26 +188,60 @@ for (let i = 0; i < ENEMY_BULLET.maxCount; i++) {
 }
 let ebCursor = 0;
 
-/** boss 朝玩家發一發子彈。 */
-function fireEnemyBullet(x, y, z) {
+/** 發一發朝指定方向的敵機子彈（方向為單位向量）。 */
+function fireSingle(x, y, z, dirX, dirY, dirZ, speed) {
   let mesh = null;
   for (let i = 0; i < ebPool.length; i++) {
     const idx = (ebCursor + i) % ebPool.length;
     if (!ebPool[idx].visible) { mesh = ebPool[idx]; ebCursor = (idx + 1) % ebPool.length; break; }
   }
   if (!mesh) return;
-  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
-  const d = Math.hypot(dx, dy, dz) || 1;
   const b = {
     mesh,
     pos: new THREE.Vector3(x, y, z),
-    vel: new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_BULLET.speed),
+    vel: new THREE.Vector3(dirX, dirY, dirZ).multiplyScalar(speed ? speed : ENEMY_BULLET.speed),
     life: ENEMY_BULLET.lifetime,
     radius: ENEMY_BULLET.radius,
   };
   mesh.visible = true;
   mesh.position.copy(b.pos);
   G.enemyBullets.push(b);
+}
+
+/** boss 依模式發子彈：single 單發 / spread 扇形 / burst 連發(角度錯開) / ring 環形。 */
+function fireBossBullets(e, m) {
+  const x = e.pos.x, y = e.pos.y, z = e.pos.z;
+  // 朝玩家方向（單發/扇形的基準）
+  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
+  const d = Math.hypot(dx, dy, dz) || 1;
+  const baseX = dx / d, baseY = dy / d, baseZ = dz / d;
+
+  if (m.fire === 'single') {
+    fireSingle(x, y, z, baseX, baseY, baseZ, m.bulletSpeed);
+  } else if (m.fire === 'spread') {
+    const n = m.spreadCount || 3;
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * m.spreadAngle; // 扇形展開
+      // 繞 z 軸旋轉基準方向（近似：x/y 平面偏轉）
+      const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
+      const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
+      fireSingle(x, y, z, rx, ry, baseZ, m.bulletSpeed);
+    }
+  } else if (m.fire === 'burst') {
+    const n = m.burstCount || 3;
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * 0.3;
+      const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
+      const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
+      fireSingle(x, y, z, rx, ry, baseZ, m.bulletSpeed);
+    }
+  } else if (m.fire === 'ring') {
+    const n = m.ringCount || 8;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      fireSingle(x, y, z, Math.cos(a), Math.sin(a) * 0.5, -1, m.bulletSpeed);
+    }
+  }
 }
 
 /** 更新敵機子彈。dt 為幀單位。 */
