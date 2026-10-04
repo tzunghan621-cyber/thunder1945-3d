@@ -60,7 +60,7 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - boss 大型（6 關各異模式）
 - 皆與玩家機碰撞（sphere-sphere）
 - 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊
-- boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）
+- boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）；**6 關各異幾何 + 行為折在 `bosses.js`**（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心），enemies.js 的 type==='boss' delegate 過去
 
 ## 關卡系統（6 關：外海→海岸→城市→天穹要塞）
 
@@ -88,15 +88,17 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 
 ## 模組規劃（一模組一做，沿用雷電1945 節奏）
 
-> 現階段：`camera.js`/`models.js`/`state.js`/`utils.js` 尚未獨立拆檔——chase cam 折在 `main.js`、模型抽象層折在 `player.js`/`enemies.js`、狀態機折在 `game.js`、storage helper 在 `game.js`。M3+ 視複雜度再拆。
+> 現階段：`camera.js`/`models.js`/`state.js`/`utils.js` 尚未獨立拆檔——chase cam 折在 `main.js`、模型抽象層折在 `player.js`/`enemies.js`/`bosses.js`、狀態機折在 `game.js`、storage helper 在 `game.js`。M3+ 視複雜度再拆。
 
 | 模組 | 狀態 | 職責 |
 |---|---|---|
 | `main.js` | ✅ | 遊戲迴圈（Three.js render loop）+ chase cam + 狀態切換 + 重開 |
 | `three-setup.js` | ✅ | renderer/scene/燈光/海面/島嶼 |
 | `player.js` | ✅ | 玩家機模型（程序化幾何）+ 移動 + 飛彈發射 + 冷卻/無敵 |
-| `enemies.js` | ✅ | 敵機模型（程序化幾何）+ 生成/推進/despawn |
-| `bullets.js` | ✅ | 導引飛彈 object pool + 鎖定 reticle + 拖尾 |
+| `enemies.js` | ✅ | 敵機模型（程序化幾何）+ 生成/推進/despawn + 敵方導引飛彈池 |
+| `bosses.js` | ✅ | boss 獨立模組：6 關各異幾何（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心）+ 行為（移動/發射/狂暴/血條） |
+| `enemyBullets.js` | ✅ | 敵機子彈 object pool + fireSingle（gunship/turret/boss 共用） |
+| `bullets.js` | ✅ | 玩家導引飛彈 object pool + 鎖定 reticle + 拖尾帶 |
 | `collisions.js` | ✅ | 球碰撞（子彈 vs 敵機用 swept 防 tunneling、玩家 vs 敵機） |
 | `particles.js` | ✅ | 爆炸粒子 + 命中火花（單一 object pool；拖尾帶在 `bullets.js`） |
 | `input.js` | ✅ | 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射） |
@@ -136,4 +138,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M6.8**：boss 殘血狂暴 ✅（2026-10-04，hp≤30% 觸發：換更兇彈型 + 發射間隔減半 + 移動×1.5 + 子彈×1.3；boss 頭上血條（billboard bar、狂暴變黃）+ 機身變紅閃爍 + 警報音 + 震動；重開時血條清空）
 - **M6.9**：劇情落地 ✅（2026-10-05，現代空軍/近未來背景進程式：LEVEL_NAMES 中文 6 關 + BOSS_NAMES 6 種 boss 名/種別 + STORY 選單背景 + 過關顯示下一 boss + boss 登場 toast 名字 + victory/gameover 劇情結尾）
 - **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異；已排進 6 關 WAVE 依關卡主題配置）
-- **M8**：GLTF 模型替換（可選，美化）
+- **M7.5**：boss 獨立模組 + 6 關各異模型 ✅（2026-10-05，boss 幾何/行為從 enemies.js 抽出到 `bosses.js`：6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動）
+- **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh 改回 GLTFLoader）

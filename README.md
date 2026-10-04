@@ -33,7 +33,8 @@ M6.7 飛彈拖線 + 敵機姿態（2026-10-04）：①飛彈拖尾改「拖尾�
 M6.8 boss 殘血狂暴（2026-10-04）：boss 血量 ≤ 30%（BOSS_ENRAGE.hpThreshold）觸發狂暴（只一次、到死為止）——換更兇彈型（BOSS_MODES 各關 enrage：L1 single→spread3、L2 spread3→spread5、L3 burst3→burst5、L4 spread4→ring8、L5 ring8→ring12、L6 burst4→burst6）+ 發射間隔減半 + 移動 ×1.5 + 子彈速度 ×1.3；視覺 boss 頭上血條（billboard bar、狂暴變黃）+ 機身變紅閃爍、警報音（sfx 'enrage' 低頻下墜雙音）、震動 screenShake(4)；重開時血條清空。
 M6.9 劇情落地（2026-10-05）：現代空軍/近未來背景進程式——①LEVEL_NAMES 改中文 6 關（外海巡邏/風暴走廊/港口接舷/城市深處/天穹外環/天穹核心）；②新增 BOSS_NAMES（6 關 6 種 boss 名+種別：哨兵旗艦/颶風飛艇/堡壘轟炸機/利維坦航母/守門人要塞門/天降軌道核心）；③STORY 選單加劇情背景（STORY：曙光合眾國/天穹要塞/玩家呼號風暴）、過關顯示下一 boss 名、boss 登場 toast 顯示名字（⚠ 堡壘（轟炸機））、victory/gameover 加劇情結尾（天穹核心擊破・曙光合眾國瓦解 / 風暴中彈）。
 M7 近未來敵機 4 型（2026-10-05）：drone（小型無人機，V 字編隊群生成、1 發死）、missile（飛彈戰機，發導引飛彈朝玩家追蹤）、gunship（炮艇，大體高血量、spread 重彈）、turret（防空炮台，固定位置瞄準玩家發射）。程序化幾何各異（drone 四旋翼 / missile 修長噴射 / gunship 重型機 / turret 圓柱底座+砲管）。已排進 6 關 WAVE（依關卡主題：L1-2 海關 drone/missile、L3-4 海岸/城市 gunship/turret、L5-6 要塞全型混戰）。
-M8 GLTF 模型替換（可選）。
+M7.5 boss 獨立模組 + 6 關各異模型（2026-10-05）：boss 幾何/行為從 enemies.js 抽出到 `bosses.js`——6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動。
+M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh 改回 GLTFLoader）。
 
 ## 架構原則
 
@@ -70,8 +71,10 @@ src/
   main.js           # 遊戲迴圈 + chase cam + 狀態切換 + 重開
   three-setup.js    # renderer/scene/燈光/海面/島嶼
   player.js         # 玩家機模型 + 移動 + 飛彈發射 + 冷卻/無敵
-  enemies.js        # 敵機模型 + 生成/推進/despawn
-  bullets.js        # 導引飛彈 object pool + 鎖定 reticle + 拖尾帶
+  enemies.js        # 敵機模型 + 生成/推進/despawn + 敵方導引飛彈池
+  bosses.js         # boss 獨立模組：6 關各異幾何（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心）+ 行為（移動/發射/狂暴/血條）
+  enemyBullets.js   # 敵機子彈 object pool + fireSingle（gunship/turret/boss 共用）
+  bullets.js        # 玩家導引飛彈 object pool + 鎖定 reticle + 拖尾帶
   collisions.js     # 球碰撞（子彈 vs 敵機 swept、玩家 vs 敵機/導引飛彈）
   particles.js      # 爆炸粒子 + 命中火花（單一 object pool）
   input.js          # 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射）
