@@ -46,29 +46,31 @@
 
 ## 玩家
 
-- 機體：Hawker Tempest（程序化幾何拼裝，後續可換 GLTF）
-- 生命：3（上限 5）
-- 火力：power level 0-3（單發 → 雙發 → 三發 → 四發）
-- 炸彈：3 發（上限 5），清場 + 全場傷害
-- 暫時增益：shield（10s）、spread（10s 五向彈）
-- 接關：命數歸零可無限接關（CONTINUE 倒數 10 秒，本關重開、保留分數）
+- 機體：程序化幾何二戰戰機（後續可換 GLTF）
+- 生命：3（接關後重設 3）
+- 火力：power level 0-3（單發 → 雙發 → 三發 → 四發；時間差 + 多目標散射）
+- 增益：shield（擋一次撞擊）、cooldown（冷卻減半 10s）
+- 接關：命數歸零 → GAME OVER，Enter/觸控 從當前關重開（保留分數/火力/護盾、重置 3 命）；第 6 關 boss 死 → ALL CLEAR
 
-## 敵機（沿用前作 15 種，3D 化）
+## 敵機（6 種，3D 化）
 
-- 空中（與玩家機碰撞）：small / medium / large / kamikaze / sweeper / sniper / weaver / shielded / bomber / boss
-- 海軍（不與玩家機碰撞，可被子彈擊中）：destroyer / cruiser / submarine / battleship / carrier
-- 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊。
+- strafe 直線 / diver 直線衝鋒 / weaver 蛇行 / sweeper 橫掃 / kamikaze 快速直衝 / boss 大型
+- 皆與玩家機碰撞（sphere-sphere）
+- 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊
+- boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）
 
-## 關卡系統（沿用前作 6 關太平洋戰役）
+## 關卡系統（6 關太平洋戰役）
 
 - 太平洋巡邏→珊瑚海→中途島→瓜達卡納爾→萊特灣→沖繩決戰
-- 每關：簡介畫面 → 波次腳本（`waves.js`）→ 關卡 boss → 任務完成
-- 各關：環境色調（`environment.js` 海/天/島）+ 8-bit 主題音樂
-- 起步 scope：**先 1 關 + 3~5 種敵機 + 1 boss 跑通**，再擴 6 關。
+- 每關：波次腳本（`config.js` WAVE.levelN）→ 關卡 boss → LEVEL CLEAR → 下一關
+- 各關：boss 依 `BOSS_MODES` 不同模式（血量/移動/發子彈）
+- 環境色調（海/天/島細化）+ 8-bit 音樂：M5 規劃中（目前 three-setup.js 有基礎海面/格線/島嶼）
+- 起步 scope：先 1 關 + 3~5 種敵機 + 1 boss 跑通，再擴 6 關（已完成）
 
 ## 計分 / 道具 / 操作
 
-- 計分、combo multiplier、道具掉落（P/B/♥/S/W）：沿用前作。
+- 計分：基礎分 × combo 倍率（1+floor(combo/5)，上限 x5）
+- 道具掉落（擊落 25%）：power 火力升級 / shield 護盾 / cooldown 冷卻減半
 - 操作：鍵盤 WASD/方向鍵移動 + 空白鍵發射導引飛彈（手動 + 冷卻）+ P/ESC 暫停；觸控浮動搖桿 + 右半屏發射。
 - **不引入滑鼠瞄準**（沿用前作輸入邏輯）。
 
@@ -78,7 +80,7 @@
 - ES module，無框架。
 - dt 正規化到 60fps，cap 3x 防 spiral of death。
 - 高紀錄：localStorage（`STORAGE_KEY`）。
-- 離線快取：Service Worker（M6 加，沿用前作 `sw.js` 模式）。
+- 離線快取：Service Worker（M5+ 規劃，沿用前作 `sw.js` 模式）。
 - 碰撞：3D 球碰撞（sphere-sphere），hitbox 與視覺模型分離。
 
 ## 模組規劃（一模組一做，沿用雷電1945 節奏）
@@ -96,9 +98,9 @@
 | `particles.js` | ✅ | 爆炸粒子 + 飛彈拖尾（兩個 object pool） |
 | `input.js` | ✅ | 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射） |
 | `ui.js` | ✅ | HUD + 選單/gameover overlay（DOM） |
-| `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES） |
+| `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES/BOSS_MODES/WAVE/COMBO/POWERUP） |
 | `game.js` | ✅ | 共享狀態 G + storage helper |
-| `waves.js` | ✅ | 波次排程（讀 WAVE 腳本逐波生成，波間歇，循環） |
+| `waves.js` | ✅ | 波次排程（讀 WAVE.levelN 腳本逐波生成、波間歇、多關推進、關卡完成回呼） |
 | `powerups.js` | ✅ | 道具（擊落掉落、飄向玩家、拾取：power/shield/cooldown） |
 | `environment.js` | 規劃 | 3D 海/天/島細化（M5） |
 | `audio.js` | 規劃 | WebAudio SFX + 音樂（M5） |

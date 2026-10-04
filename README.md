@@ -22,6 +22,8 @@ M4b 道具掉落（2026-10-02）：powerups.js 新模組；擊落 25% 掉 1 個�
 M4c 特效（2026-10-02）：屏幕震動（擊落/受擊/護盾）、受擊閃白、道具拾取提示；index.html 加 #flash/#toast 層。
 M6 6 關完整 + 接關（2026-10-03）：config WAVE.level1-6 逐關加難、waves.js 多關推進、boss 死→LEVEL CLEAR→下一關、第 6 關→ALL CLEAR 勝利畫面；gameover 接關（保留分數/火力/護盾、從死掉那關重開）、victory 重開全新第 1 關；HUD LV+WAVE/總波數。
 M6+ 6 關 boss 各異模式 + 擴大活動範圍（2026-10-03）：BOSS_MODES 表（血量 50→200、移動 sine/figure8/circle、發子彈 single/spread/burst/ring）；玩家 bounds x±30/y0.5-18。
+fix 擊落畫面靜止（2026-10-03）：main.js 漏 import screenShake 致每幀 ReferenceError 殺死 rAF；cdp harness 加 console 錯誤捕捉 + 禁用快取（--user-data-dir）。
+refactor 整理（2026-10-03）：修冷卻單位 bug（0.08→4.8 幀/級）、移除死代碼 setBossDefeatedCallback、ui 用 TOTAL_LEVELS。
 M5 環境細化（海/天/島）+ 音效、M7 GLTF 模型替換（可選）。
 
 ## 架構原則
@@ -71,12 +73,12 @@ src/
   powerups.js       # 道具（掉落/飄移/拾取：power/shield/cooldown）
   environment.js    # 3D 海/天/島細化（M5，規劃）
   audio.js          # WebAudio SFX + 音樂（M5，規劃）
-  state.js          # 完整狀態機 + 存檔（M3+，規劃）
-sw.js               # Service Worker 離線快取（M6，規劃）
+  state.js          # 完整狀態機 + 存檔（規劃）
 assets/
   models/           # GLTF 模型（M7，可選）
 tools/
   cdp.mjs           # headless 自測 harness（SwiftShader + CDP）
+  test_*.mjs        # CDP 測試腳本（swept/dodge/levels/boss/killpath）
 docs/
   GDD.md            # 遊戲設計文件
 ```
