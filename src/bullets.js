@@ -11,13 +11,14 @@ import { scene, camera } from './three-setup.js';
 
 const _dir = new THREE.Vector3();
 const _desired = new THREE.Vector3();
+const _right = new THREE.Vector3(); // 鏡頭右向量（拖尾帶 billboard 用）
 const _fwd = new THREE.Vector3(0, 0, 1); // +z 前進方向（鎖定圓錐判定 + 子彈朝向）
 
 // ---- 子彈池（預建 maxCount 個 mesh，hidden 待用）----
 const pool = [];
-const bulletGeo = new THREE.CylinderGeometry(0.35, 0.35, BULLET.visualLength * 1.8, 6);
+const bulletGeo = new THREE.CylinderGeometry(0.5, 0.5, BULLET.visualLength * 2.4, 6);
 bulletGeo.rotateX(Math.PI / 2); // 圓柱預設沿 y，旋轉成沿 z
-const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffff88 });
+const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffff99, fog: false });
 
 for (let i = 0; i < BULLET.maxCount; i++) {
   const m = new THREE.Mesh(bulletGeo, bulletMat);
@@ -27,32 +28,49 @@ for (let i = 0; i < BULLET.maxCount; i++) {
 }
 let poolCursor = 0;
 
-// ---- 拖尾線池（跟子彈池配對，每發一條 Line：歷史軌跡 + 頭亮尾暗漸淡）----
-const TRAIL_LEN = 6; // 歷史點數（線長 ≈ TRAIL_LEN × 子彈每幀位移）
+// ---- 拖尾帶池（跟子彈池配對，每發一條 ribbon：一串面向鏡頭的梯形，頭寬尾窄、頭亮尾暗）----
+//  用 Mesh 而非 Line：WebGL 的 lineWidth 多數平台被忽略（永遠 1px），
+//  手機解析度下 1px 線幾乎看不見；改有寬度的拖尾帶才看得見。
+const TRAIL_LEN = 8; // 歷史點數（帶長 ≈ TRAIL_LEN × 子彈每幀位移；稍短集中於飛彈附近）
+const TRAIL_W = 1.5;   // 帶頭寬度（世界單位；加寬讓手機看得見）
 const trailPool = [];
-const trailMat = new THREE.LineBasicMaterial({
-  color: 0xffcc55,
+const trailMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
   transparent: true,
-  opacity: 0.85,
+  opacity: 1.0,
   vertexColors: true,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  fog: false, // 尾焰不被霧淡化，保持鮮亮
 });
 for (let i = 0; i < BULLET.maxCount; i++) {
   const geo = new THREE.BufferGeometry();
-  const posArr = new Float32Array(TRAIL_LEN * 3);
-  const colArr = new Float32Array(TRAIL_LEN * 3);
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array((TRAIL_LEN - 1) * 6), 1));
+  const posArr = new Float32Array(TRAIL_LEN * 6); // 每點左右兩頂點
+  const colArr = new Float32Array(TRAIL_LEN * 6);
   for (let k = 0; k < TRAIL_LEN; k++) {
-    const t = 1 - k / (TRAIL_LEN - 1); // 頭 1 → 尾 0（漸淡）
-    colArr[k * 3] = 1.0 * t;
-    colArr[k * 3 + 1] = 0.8 * t;
-    colArr[k * 3 + 2] = 0.3 * t;
+    const t = 1 - k / (TRAIL_LEN - 1); // 頭 1 → 尾 0（漸淡 + 收寬）
+    const c = [1.0 * t, 0.55 * t, 0.15 * t]; // 鮮橙（飽和），尾端漸淡到黑
+    for (let s = 0; s < 2; s++) {
+      colArr[(k * 2 + s) * 3] = c[0];
+      colArr[(k * 2 + s) * 3 + 1] = c[1];
+      colArr[(k * 2 + s) * 3 + 2] = c[2];
+    }
   }
   geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  const line = new THREE.Line(geo, trailMat);
-  line.visible = false;
-  line.frustumCulled = false;
-  scene.add(line);
-  trailPool.push(line);
+  // 索引：相鄰兩點組成梯形（k-1 左/右 → k 左/右）
+  const idx = geo.index.array;
+  for (let k = 0; k < TRAIL_LEN - 1; k++) {
+    const a = k * 2, b = k * 2 + 1, c = (k + 1) * 2, d = (k + 1) * 2 + 1;
+    idx[k * 6] = a; idx[k * 6 + 1] = c; idx[k * 6 + 2] = b;
+    idx[k * 6 + 3] = b; idx[k * 6 + 4] = c; idx[k * 6 + 5] = d;
+  }
+  const ribbon = new THREE.Mesh(geo, trailMat);
+  ribbon.visible = false;
+  ribbon.frustumCulled = false;
+  scene.add(ribbon);
+  trailPool.push(ribbon);
 }
 
 // ---- 鎖定 reticle（被鎖敵機上的紅色菱形框，billboard 面向鏡頭，脈動強化鎖定感）----
@@ -167,15 +185,26 @@ export function updateBullets(dt) {
     // 子彈朝向速度方向（導引彎軌視覺）
     _dir.copy(b.vel).normalize();
     b.mesh.quaternion.setFromUnitVectors(_fwd, _dir);
-    // 拖尾線：記錄歷史軌跡（頭新尾舊），寫入 Line 幾何（頭亮尾暗漸淡）
+    // 拖尾帶：記錄歷史軌跡（頭新尾舊），每點左右兩頂點（billboard 面向鏡頭、頭寬尾窄）
     b.trailPts.unshift(b.pos.x, b.pos.y, b.pos.z);
     if (b.trailPts.length > TRAIL_LEN * 3) b.trailPts.length = TRAIL_LEN * 3;
+    // 鏡頭右向量（chase cam 大致朝 -z，右向量 ≈ +x，但用實際鏡頭算較穩）
+    _right.setFromMatrixColumn(camera.matrixWorld, 0);
     const posAttr = b.trail.geometry.attributes.position;
     for (let k = 0; k < TRAIL_LEN; k++) {
       const o = k * 3;
-      posAttr.array[o] = b.trailPts[o] !== undefined ? b.trailPts[o] : b.pos.x;
-      posAttr.array[o + 1] = b.trailPts[o + 1] !== undefined ? b.trailPts[o + 1] : b.pos.y;
-      posAttr.array[o + 2] = b.trailPts[o + 2] !== undefined ? b.trailPts[o + 2] : b.pos.z;
+      const px = b.trailPts[o] !== undefined ? b.trailPts[o] : b.pos.x;
+      const py = b.trailPts[o + 1] !== undefined ? b.trailPts[o + 1] : b.pos.y;
+      const pz = b.trailPts[o + 2] !== undefined ? b.trailPts[o + 2] : b.pos.z;
+      const t = 1 - k / (TRAIL_LEN - 1); // 頭 1 → 尾 0
+      const w = TRAIL_W * t; // 寬度（尾端收 0）
+      const vo = k * 6;
+      posAttr.array[vo] = px + _right.x * w;
+      posAttr.array[vo + 1] = py + _right.y * w;
+      posAttr.array[vo + 2] = pz + _right.z * w;
+      posAttr.array[vo + 3] = px - _right.x * w;
+      posAttr.array[vo + 4] = py - _right.y * w;
+      posAttr.array[vo + 5] = pz - _right.z * w;
     }
     posAttr.needsUpdate = true;
   }
