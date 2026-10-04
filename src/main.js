@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { CAMERA } from './config.js';
-import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
+import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner, setEnrageWarning, tickEnrage } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets } from './enemies.js';
@@ -55,6 +55,7 @@ async function init() {
   let _prevHit = 0; // 命中偵測（打擊回饋）
   let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
+  let _prevEnrage = 0; // boss 狂暴偵測（警報/震動/紅邊）
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -90,6 +91,14 @@ async function init() {
     }
     _prevKill = G.killCount;
     _prevHit = G.hitCount;
+    // boss 狂暴偵測（警報 + 震動 + 紅邊警示）
+    const dEnrage = G.enrageCount - _prevEnrage;
+    if (dEnrage > 0) {
+      screenShake(4);
+      sfx('enrage');
+      setEnrageWarning(true);
+    }
+    _prevEnrage = G.enrageCount;
     // 受擊偵測（lives 減少）
     if (G.lives < _prevLives) sfx('hit');
     _prevLives = G.lives;
@@ -106,7 +115,9 @@ async function init() {
     lookTarget.copy(focus).add(lookOffset);
     camera.lookAt(lookTarget);
     renderer.render(scene, camera);
-    tickShake(G.dt); tickFlash(G.dt); tickToast(G.dt);
+    tickShake(G.dt); tickFlash(G.dt); tickToast(G.dt); tickEnrage(G.dt);
+    // boss 死 → 狂暴警示解除
+    if (!G.enrageActive) setEnrageWarning(false);
     updateUI();
   }
 

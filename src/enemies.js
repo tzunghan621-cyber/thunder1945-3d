@@ -8,7 +8,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
-import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES } from './config.js';
+import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES, BOSS_ENRAGE } from './config.js';
 import { scene } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 import { spawnExplosion } from './particles.js';
@@ -95,8 +95,22 @@ export function updateEnemies(dt) {
         break;
       case 'boss': {
         const m = e.mode;
-        if (e.pos.z > 80) e.pos.z -= ENEMIES.boss.speed * dt;
-        e.phase += m.freq * dt;
+        // 狂暴偵測：hp ≤ 30% 觸發（只一次），換更兇彈型 + 倍率
+        if (!e.enraged && e.hp <= e.maxHp * BOSS_ENRAGE.hpThreshold) {
+          e.enraged = true;
+          G.enrageCount++; // main.js 讀增量觸發特效（紅邊/警報/震動）
+          G.enrageActive = true;
+          if (m.enrage) {
+            m.fire = m.enrage.fire;
+            if (m.enrage.spreadCount) m.spreadCount = m.enrage.spreadCount;
+            if (m.enrage.spreadAngle) m.spreadAngle = m.enrage.spreadAngle;
+            if (m.enrage.burstCount) m.burstCount = m.enrage.burstCount;
+            if (m.enrage.ringCount) m.ringCount = m.enrage.ringCount;
+          }
+        }
+        const emul = e.enraged ? BOSS_ENRAGE : { intervalMul: 1, moveMul: 1, bulletSpeedMul: 1 };
+        if (e.pos.z > 80) e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
+        e.phase += m.freq * emul.moveMul * dt;
         if (m.move === 'sine') {
           e.pos.x = e.baseX + Math.sin(e.phase) * m.amp;
         } else if (m.move === 'figure8') {
@@ -106,11 +120,17 @@ export function updateEnemies(dt) {
           e.pos.x = e.baseX + Math.cos(e.phase) * m.amp;
           e.pos.y = 10 + Math.sin(e.phase) * m.amp * 0.6;
         }
-        // 發子彈（依模式，一次發全部；burst 用角度錯開成連發感）
+        // 發子彈（狂暴時間隔減半、子彈更快）
         e.fireTimer = (e.fireTimer || 0) + dt;
-        if (e.fireTimer >= m.fireInterval) {
+        if (e.fireTimer >= m.fireInterval * emul.intervalMul) {
           e.fireTimer = 0;
-          fireBossBullets(e, m);
+          fireBossBullets(e, m, e.enraged ? m.bulletSpeed * emul.bulletSpeedMul : m.bulletSpeed);
+        }
+        // 狂暴視覺：機身變紅 + 閃爍
+        if (e.enraged) {
+          e.enrageFlash = (e.enrageFlash || 0) + dt;
+          const red = 0.55 + Math.sin(e.enrageFlash * 0.4) * 0.45;
+          e.mesh.traverse(o => { if (o.material && o.material.color) o.material.color.setRGB(red, 0.1, 0.05); });
         }
         break;
       }
@@ -166,6 +186,9 @@ export function spawnEnemy(type, opts = {}) {
     const m = BOSS_MODES[G.level] || BOSS_MODES[1];
     e.mode = { ...m, amp: m.sineAmp ?? m.amp ?? m.radius, freq: m.sineFreq ?? m.freq ?? 0.02 };
     e.hp = m.hp;
+    e.maxHp = m.hp; // 狂暴偵測基準
+    e.enraged = false;
+    e.enrageFlash = 0; // 狂暴閃爍時鐘
   }
   mesh.position.copy(e.pos);
   scene.add(mesh);
@@ -197,7 +220,10 @@ export function killEnemy(e) {
   const i = G.enemies.indexOf(e);
   if (i >= 0) G.enemies.splice(i, 1);
   // boss 死：清場剩餘護衛雜兵（避免殘留到下一波）
-  if (e.type === 'boss') clearGuards();
+  if (e.type === 'boss') {
+    clearGuards();
+    G.enrageActive = false; // boss 死，狂暴警示解除
+  }
   return pts;
 }
 
@@ -256,16 +282,17 @@ function fireSingle(x, y, z, dirX, dirY, dirZ, speed) {
   G.enemyBullets.push(b);
 }
 
-/** boss 依模式發子彈：single 單發 / spread 扇形 / burst 連發(角度錯開) / ring 環形。 */
-function fireBossBullets(e, m) {
+/** boss 依模式發子彈：single 單發 / spread 扇形 / burst 連發(角度錯開) / ring 環形。speed 可覆蓋（狂暴更快）。 */
+function fireBossBullets(e, m, speed) {
   const x = e.pos.x, y = e.pos.y, z = e.pos.z;
+  const bs = speed || m.bulletSpeed;
   // 朝玩家方向（單發/扇形的基準）
   const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
   const d = Math.hypot(dx, dy, dz) || 1;
   const baseX = dx / d, baseY = dy / d, baseZ = dz / d;
 
   if (m.fire === 'single') {
-    fireSingle(x, y, z, baseX, baseY, baseZ, m.bulletSpeed);
+    fireSingle(x, y, z, baseX, baseY, baseZ, bs);
   } else if (m.fire === 'spread') {
     const n = m.spreadCount || 3;
     for (let i = 0; i < n; i++) {
@@ -273,7 +300,7 @@ function fireBossBullets(e, m) {
       // 繞 z 軸旋轉基準方向（近似：x/y 平面偏轉）
       const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
       const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
-      fireSingle(x, y, z, rx, ry, baseZ, m.bulletSpeed);
+      fireSingle(x, y, z, rx, ry, baseZ, bs);
     }
   } else if (m.fire === 'burst') {
     const n = m.burstCount || 3;
@@ -281,13 +308,13 @@ function fireBossBullets(e, m) {
       const a = (i - (n - 1) / 2) * 0.3;
       const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
       const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
-      fireSingle(x, y, z, rx, ry, baseZ, m.bulletSpeed);
+      fireSingle(x, y, z, rx, ry, baseZ, bs);
     }
   } else if (m.fire === 'ring') {
     const n = m.ringCount || 8;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      fireSingle(x, y, z, Math.cos(a), Math.sin(a) * 0.5, -1, m.bulletSpeed);
+      fireSingle(x, y, z, Math.cos(a), Math.sin(a) * 0.5, -1, bs);
     }
   }
 }

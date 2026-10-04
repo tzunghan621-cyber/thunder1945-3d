@@ -99,6 +99,25 @@ export function sfx(name) {
       o.start(t); o.stop(t + 0.08);
       break;
     }
+    case 'enrage': { // boss 狂暴警報（低頻下墜 + 雙音）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(320, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.5);
+      env(g, t, 0.35, 0.5);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.55);
+      const o2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      o2.type = 'square';
+      o2.frequency.setValueAtTime(520, t + 0.1);
+      o2.frequency.exponentialRampToValueAtTime(140, t + 0.55);
+      env(g2, t + 0.1, 0.2, 0.45);
+      o2.connect(g2).connect(masterGain);
+      o2.start(t + 0.1); o2.stop(t + 0.6);
+      break;
+    }
   }
 }
 

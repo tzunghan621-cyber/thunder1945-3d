@@ -23,6 +23,8 @@ export const G = {
   comboTimer: 0,   // combo 倒數（歸零前）
   killCount: 0,    // 累計擊落數（特效偵測增量用）
   hitCount: 0,     // 累計命中數（含未擊落；打擊回饋偵測增量用）
+  enrageCount: 0,  // 累計 boss 狂暴觸發數（特效偵測增量用）
+  enrageActive: false, // 當前 boss 狂暴中（ui 紅邊警示用）
   lives: 3,
   level: 1,
   time: 0,        // 已流逝幀（60fps 幀單位，驅動動畫）

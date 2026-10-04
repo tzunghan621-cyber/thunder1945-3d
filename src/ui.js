@@ -36,9 +36,28 @@ export function hitFlash(color = '#ff5544') {
   _flashT = 12;
 }
 export function tickFlash(dt) {
+  if (_enrageOn) return; // 狂暴警示優先
   if (_flashT > 0) {
     _flashT -= dt;
     flashEl.style.opacity = String(Math.max(0, _flashT / 12) * 0.45);
+  }
+}
+
+// ---- boss 狂暴紅邊警示（螢幕內陰影脈動）----
+let _enrageOn = false;
+export function setEnrageWarning(on) {
+  _enrageOn = on;
+  if (on) {
+    flashEl.style.background = 'radial-gradient(ellipse at center, transparent 55%, rgba(255,40,30,0.55) 100%)';
+    flashEl.style.opacity = '1';
+  } else if (_flashT <= 0) {
+    flashEl.style.opacity = '0';
+  }
+}
+export function tickEnrage(dt) {
+  if (_enrageOn) {
+    // 脈動（0.5~1.0）
+    flashEl.style.opacity = String(0.55 + Math.sin(G.time * 0.2) * 0.45);
   }
 }
 
