@@ -33,8 +33,10 @@ function showWebGLFallback() {
 async function init() {
   if (!webglAvailable()) { showWebGLFallback(); return; }
   // WebGL 可用才載入 3D 模組（three-setup 在 module 頂層建立 renderer）
-  const { renderer, scene, camera, updateWorld } = await import('./three-setup.js');
+  const { renderer, scene, camera } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
+  const { updateEnvironment, setEnvironmentLevel } = await import('./environment.js');
+  const { initAudio, sfx, stopMusic, startMusic } = await import('./audio.js');
 
   // 預編譯所有 shader（爆炸/拖尾/道具等 material），避免「第一發擊落」時
   // 手機 GPU 首次編譯 shader 造成卡頓。
@@ -49,6 +51,7 @@ async function init() {
   const shakeTmp = new THREE.Vector3();
   let clearTimer = 0; // levelclear 倒數
   let _prevKill = 0; // 擊落震動偵測
+  let _prevLives = 3; // 受擊偵測
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -56,6 +59,7 @@ async function init() {
       if (clearTimer <= 0) {
         G.state = 'playing';
         resetWaves(getLevel() + 1); // 推進下一關
+        setEnvironmentLevel(getLevel());
       }
       return;
     }
@@ -63,7 +67,7 @@ async function init() {
     G.time += dt;
     updatePlayer(dt);
     updatePlayerTimers(dt);
-    if (G.fireQueued) { tryFireMissile(); G.fireQueued = false; }
+    if (G.fireQueued) { if (tryFireMissile()) sfx('fire'); G.fireQueued = false; }
     updateWaves(dt);
     updateBullets(dt);
     updateEnemies(dt);
@@ -71,11 +75,17 @@ async function init() {
     updatePowerups(dt);
     checkCollisions();
     // 擊落震動（偵測 killCount 增量）
-    if (G.killCount > _prevKill) screenShake(2 + Math.min(G.killCount - _prevKill, 3));
+    if (G.killCount > _prevKill) {
+      screenShake(2 + Math.min(G.killCount - _prevKill, 3));
+      sfx('explosion');
+    }
     _prevKill = G.killCount;
+    // 受擊偵測（lives 減少）
+    if (G.lives < _prevLives) sfx('hit');
+    _prevLives = G.lives;
     updateParticles(dt);
     updateTrails(dt);
-    updateWorld(dt);
+    updateEnvironment(dt);
   }
 
   function draw() {
@@ -106,7 +116,21 @@ async function init() {
   // 啟動
   G.lastTime = performance.now() / 1000;
   resetWaves(1);
+  setEnvironmentLevel(1);
   requestAnimationFrame(loop);
+
+  // 音效：需使用者手勢才解鎖 AudioContext。第一次互動時初始化 + 起 BGM。
+  let _audioReady = false;
+  function _onFirstGesture() {
+    if (_audioReady) return;
+    _audioReady = true;
+    initAudio();
+    startMusic();
+    window.removeEventListener('keydown', _onFirstGesture);
+    window.removeEventListener('pointerdown', _onFirstGesture);
+  }
+  window.addEventListener('keydown', _onFirstGesture);
+  window.addEventListener('pointerdown', _onFirstGesture);
 
   // 關卡完成回呼（waves.js 最後一波完成時呼叫）
   setLevelCompleteCallback((completedLevel) => {
@@ -123,6 +147,7 @@ async function init() {
     const names = { power: '火力升級!', shield: '護盾!', cooldown: '冷卻減半!' };
     const colors = { power: '#44ff88', shield: '#44aaff', cooldown: '#ffcc44' };
     showToast(names[type] || '', colors[type] || '#fff');
+    sfx('powerup');
   });
 
   // 重開遊戲（gameover 接關 / victory 全新開始）。fresh=true 時從第 1 關、分數歸零。
@@ -149,6 +174,8 @@ async function init() {
     resetWaves(fresh ? 1 : G.level); // 接關：從當前關；全新：第 1 關
     resetParticles();
     resetPowerups();
+    _prevLives = G.lives;
+    setEnvironmentLevel(getLevel());
   };
 
   // 推進下一關（levelclear 後 Enter/觸控/點擊）
@@ -156,6 +183,7 @@ async function init() {
     if (G.state !== 'levelclear') return;
     G.state = 'playing';
     resetWaves(getLevel() + 1);
+    setEnvironmentLevel(getLevel());
   };
 
   // debug：?debug=1 暴露狀態（沿用前作慣例）

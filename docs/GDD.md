@@ -64,7 +64,7 @@
 - 太平洋巡邏→珊瑚海→中途島→瓜達卡納爾→萊特灣→沖繩決戰
 - 每關：波次腳本（`config.js` WAVE.levelN）→ 關卡 boss → LEVEL CLEAR → 下一關
 - 各關：boss 依 `BOSS_MODES` 不同模式（血量/移動/發子彈）
-- 環境色調（海/天/島細化）+ 8-bit 音樂：M5 規劃中（目前 three-setup.js 有基礎海面/格線/島嶼）
+- 環境色調（海/天/島細化）+ 音效：M5 已做（environment.js 海面波浪/天空穹頂/雲/島嶼植被/6 關色調 + audio.js WebAudio SFX/BGM）
 - 起步 scope：先 1 關 + 3~5 種敵機 + 1 boss 跑通，再擴 6 關（已完成）
 
 ## 計分 / 道具 / 操作
@@ -102,8 +102,8 @@
 | `game.js` | ✅ | 共享狀態 G + storage helper |
 | `waves.js` | ✅ | 波次排程（讀 WAVE.levelN 腳本逐波生成、波間歇、多關推進、關卡完成回呼） |
 | `powerups.js` | ✅ | 道具（擊落掉落、飄向玩家、拾取：power/shield/cooldown） |
-| `environment.js` | 規劃 | 3D 海/天/島細化（M5） |
-| `audio.js` | 規劃 | WebAudio SFX + 音樂（M5） |
+| `environment.js` | ✅ | 環境細化：海面波浪、天空穹頂、雲、島嶼植被、各關色調（M5） |
+| `audio.js` | ✅ | WebAudio SFX（發射/爆炸/受擊/道具）+ 簡易 BGM（M5，純合成無外部音檔） |
 | `state.js` | 規劃 | 完整狀態機 + 存檔（M3+） |
 
 測試模式（沿用前作）：觀察各敵機 3D 軌跡，M3b 後保留。
@@ -123,7 +123,7 @@
   - **M4a**：combo 計分 ✅（2026-10-02，擊落 combo+1、3s 內沒擊落/受擊歸零、倍率 1+floor(combo/5) 上限 x5、HUD COMBO 顯示）
   - **M4b**：道具掉落 ✅（2026-10-02，powerups.js 新模組；擊落 25% 掉 1 個、飄向玩家、碰到拾取；power 火力升級(多發時間差+多目標散射1/2/3/4發+冷卻-0.08s/級上限3)/shield 護盾(擋一次撞擊)/cooldown 冷卻減半10s；HUD PW/SHIELD）
   - **M4c**：特效 ✅（2026-10-02，屏幕震動 screenShake+getShake、受擊閃白 hitFlash、擊落震動、道具拾取提示 showToast；index.html 加 #flash/#toast 層）
-- **M5**：環境（海/天/島）+ 音效（部分：背景推進/島嶼循環/撞島已做；音效未做）
+- **M5**：環境（海/天/島）+ 音效 ✅（2026-10-04，environment.js：海面波浪 vertex displacement、天空穹頂漸層 shader、雲層、島嶼植被、6 關色調切換；audio.js：WebAudio 純合成 SFX 發射/爆炸/受擊/道具 + 簡易 BGM 琶音，首次手勢解鎖 AudioContext；移除地面格線）
 - **M6**：6 關完整 + 接關 ✅（2026-10-03，config WAVE.level1-6 逐關加難、waves.js 多關推進、boss 死→LEVEL CLEAR→下一關、第 6 關 boss 死→ALL CLEAR 勝利畫面；gameover 接關：保留分數/火力/護盾、從死掉那關重開；victory 重開：全新第 1 關；HUD LV+WAVE/總波數）
 - **M6+**：6 關 boss 各異模式 + 擴大活動範圍 ✅（2026-10-03，BOSS_MODES 表：血量 50→200、移動 sine/figure8/circle、發子彈 single/spread/burst/ring；玩家 bounds x±30/y0.5-18）
 - **M7**：GLTF 模型替換（可選，美化）

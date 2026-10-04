@@ -24,7 +24,8 @@ M6 6 關完整 + 接關（2026-10-03）：config WAVE.level1-6 逐關加難、wa
 M6+ 6 關 boss 各異模式 + 擴大活動範圍（2026-10-03）：BOSS_MODES 表（血量 50→200、移動 sine/figure8/circle、發子彈 single/spread/burst/ring）；玩家 bounds x±30/y0.5-18。
 fix 擊落畫面靜止（2026-10-03）：main.js 漏 import screenShake 致每幀 ReferenceError 殺死 rAF；cdp harness 加 console 錯誤捕捉 + 禁用快取（--user-data-dir）。
 refactor 整理（2026-10-03）：修冷卻單位 bug（0.08→4.8 幀/級）、移除死代碼 setBossDefeatedCallback、ui 用 TOTAL_LEVELS。
-M5 環境細化（海/天/島）+ 音效、M7 GLTF 模型替換（可選）。
+M5 環境細化 + 音效（2026-10-04）：environment.js（海面波浪 vertex displacement、天空穹頂漸層 shader、雲層、島嶼植被、6 關色調切換）、audio.js（WebAudio 純合成 SFX 發射/爆炸/受擊/道具 + 簡易 BGM 琶音，首次手勢解鎖 AudioContext）；移除地面格線。
+M7 GLTF 模型替換（可選）。
 
 ## 架構原則
 
@@ -71,8 +72,8 @@ src/
   game.js           # 共享狀態 G + storage helper
   waves.js          # 波次排程（讀 WAVE 腳本逐波生成）
   powerups.js       # 道具（掉落/飄移/拾取：power/shield/cooldown）
-  environment.js    # 3D 海/天/島細化（M5，規劃）
-  audio.js          # WebAudio SFX + 音樂（M5，規劃）
+  environment.js    # 環境細化：海面波浪/天空穹頂/雲/島嶼植被/各關色調（M5）
+  audio.js          # WebAudio SFX + 簡易 BGM（M5，純合成）
   state.js          # 完整狀態機 + 存檔（規劃）
 assets/
   models/           # GLTF 模型（M7，可選）
