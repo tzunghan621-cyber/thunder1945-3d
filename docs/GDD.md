@@ -5,8 +5,8 @@
 
 ## 定位
 
-Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效全 3D。
-核心體驗：**駕駛戰機擊退一波波敵機，擊落關卡 Boss**（6 關太平洋戰役）。
+Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體/地形/特效全 3D。
+核心體驗：**駕駛戰機擊退一波波敵機，擊落關卡 Boss**（6 關：外海→海岸→城市→天穹要塞）。
 > 由 2D 前作 `thunder1945` 演化而來，玩法架構沿用，視覺/音效全面 3D 化。
 
 ## 與 2D 前作的關鍵差異
@@ -26,7 +26,7 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 2. **鏡頭獨立一層**：只負責 Three.js 鏡頭擺放與朝向（chase cam 實作在 `main.js`，參數在 `config.js` 的 `CAMERA`）。目前只做 chase cam 一種（不做俯視）。
 3. **模型抽象層**：每個機體/敵機 = 一個「模型物件」，對外只暴露可渲染 Object3D 與 `hitbox`（碰撞用）。
    - 現階段：程序化幾何組裝在 `player.js`（`playerModel.getMesh()`）與 `enemies.js`（`buildEnemyMesh()`）。
-   - 未來（M7）：抽成獨立 `models.js`，`getMesh()` 改回 GLTFLoader 載入的 Object3D，**只改此層**，player/enemies/collisions 零改動。
+   - 未來（M8）：抽成獨立 `models.js`，`getMesh()` 改回 GLTFLoader 載入的 Object3D，**只改此層**，player/enemies/collisions 零改動。
 4. **碰撞盒與視覺模型分離**：碰撞用簡易球/盒，視覺模型可任意複雜。換 GLTF 時碰撞邏輯零影響。
 
 ## 視角（chase cam）
@@ -53,18 +53,20 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 - 增益：shield（擋一次撞擊）、cooldown（冷卻減半 10s）
 - 接關：命數歸零 → GAME OVER，Enter/觸控 從當前關重開（保留分數/火力/護盾、重置 3 命）；第 6 關 boss 死 → ALL CLEAR
 
-## 敵機（6 種，3D 化）
+## 敵機（10 種，3D 化）
 
-- strafe 直線 / diver 直線衝鋒 / weaver 蛇行 / sweeper 橫掃 / kamikaze 快速直衝 / boss 大型
+- 基礎 5 型：strafe 直線 / diver 直線衝鋒 / weaver 蛇行 / sweeper 橫掃 / kamikaze 快速直衝
+- 近未來 4 型（M7，曙光合眾國）：drone 無人機（V 字編隊群生成）/ missile 飛彈戰機（發導引飛彈）/ gunship 炮艇（spread 重彈）/ turret 防空炮台（固定瞄準）
+- boss 大型（6 關各異模式）
 - 皆與玩家機碰撞（sphere-sphere）
 - 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊
 - boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）
 
-## 關卡系統（6 關太平洋戰役）
+## 關卡系統（6 關：外海→海岸→城市→天穹要塞）
 
-- 太平洋巡邏→珊瑚海→中途島→瓜達卡納爾→萊特灣→沖繩決戰
+- 外海巡邏→風暴走廊→港口接舷→城市深處→天穹外環→天穹核心（`LEVEL_NAMES`）
 - 每關：波次腳本（`config.js` WAVE.levelN）→ 關卡 boss → LEVEL CLEAR → 下一關
-- 各關：boss 依 `BOSS_MODES` 不同模式（血量/移動/發子彈）
+- 各關：boss 依 `BOSS_MODES` 不同模式（血量/移動/發子彈）+ `BOSS_NAMES` 名字/種別
 - 環境色調（海/天/島細化）+ 音效：M5 已做（environment.js 海面波浪/天空穹頂/雲/島嶼植被/6 關色調 + audio.js WebAudio SFX/BGM）
 - 起步 scope：先 1 關 + 3~5 種敵機 + 1 boss 跑通，再擴 6 關（已完成）
 
@@ -81,7 +83,7 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 - ES module，無框架。
 - dt 正規化到 60fps，cap 3x 防 spiral of death。
 - 高紀錄：localStorage（`STORAGE_KEY`）。
-- 離線快取：Service Worker（M5+ 規劃，沿用前作 `sw.js` 模式）。
+- 離線快取：Service Worker（規劃中，尚未實作；前作 `thunder1945` 有 `sw.js`，本專案待補）。
 - 碰撞：3D 球碰撞（sphere-sphere），hitbox 與視覺模型分離。
 
 ## 模組規劃（一模組一做，沿用雷電1945 節奏）
@@ -91,15 +93,15 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 | 模組 | 狀態 | 職責 |
 |---|---|---|
 | `main.js` | ✅ | 遊戲迴圈（Three.js render loop）+ chase cam + 狀態切換 + 重開 |
-| `three-setup.js` | ✅ | renderer/scene/燈光/海面/格線/島嶼 |
+| `three-setup.js` | ✅ | renderer/scene/燈光/海面/島嶼 |
 | `player.js` | ✅ | 玩家機模型（程序化幾何）+ 移動 + 飛彈發射 + 冷卻/無敵 |
 | `enemies.js` | ✅ | 敵機模型（程序化幾何）+ 生成/推進/despawn |
 | `bullets.js` | ✅ | 導引飛彈 object pool + 鎖定 reticle + 拖尾 |
 | `collisions.js` | ✅ | 球碰撞（子彈 vs 敵機用 swept 防 tunneling、玩家 vs 敵機） |
-| `particles.js` | ✅ | 爆炸粒子 + 飛彈拖尾（兩個 object pool） |
+| `particles.js` | ✅ | 爆炸粒子 + 命中火花（單一 object pool；拖尾帶在 `bullets.js`） |
 | `input.js` | ✅ | 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射） |
 | `ui.js` | ✅ | HUD + 選單/gameover overlay（DOM） |
-| `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES/BOSS_MODES/WAVE/COMBO/POWERUP） |
+| `config.js` | ✅ | 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES/ENEMY_MISSILE/BOSS_MODES/BOSS_ENRAGE/BOSS_NAMES/WAVE/LEVEL_NAMES/STORY/COMBO/POWERUP） |
 | `game.js` | ✅ | 共享狀態 G + storage helper |
 | `waves.js` | ✅ | 波次排程（讀 WAVE.levelN 腳本逐波生成、波間歇、多關推進、關卡完成回呼） |
 | `powerups.js` | ✅ | 道具（擊落掉落、飄向玩家、拾取：power/shield/cooldown） |
@@ -133,5 +135,5 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 - **M6.7**：飛彈拖線 + 敵機姿態 ✅（2026-10-04，①飛彈拖尾改拖尾帶（每發一條 ribbon Mesh、面向鏡頭梯形、頭寬尾窄漸淡、fog:false，取代 1px Line——WebGL lineWidth 多數平台被忽略、手機看不見）；②敵機 banking + pitch 姿態、diver/kamikaze 衝鋒機頭朝下）
 - **M6.8**：boss 殘血狂暴 ✅（2026-10-04，hp≤30% 觸發：換更兇彈型 + 發射間隔減半 + 移動×1.5 + 子彈×1.3；boss 頭上血條（billboard bar、狂暴變黃）+ 機身變紅閃爍 + 警報音 + 震動；重開時血條清空）
 - **M6.9**：劇情落地 ✅（2026-10-05，現代空軍/近未來背景進程式：LEVEL_NAMES 中文 6 關 + BOSS_NAMES 6 種 boss 名/種別 + STORY 選單背景 + 過關顯示下一 boss + boss 登場 toast 名字 + victory/gameover 劇情結尾）
-- **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異）
+- **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異；已排進 6 關 WAVE 依關卡主題配置）
 - **M8**：GLTF 模型替換（可選，美化）

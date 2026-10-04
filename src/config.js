@@ -49,7 +49,7 @@ export const BULLET = {
   maxCount: 64,        // 子彈池上限
 };
 
-// 敵機（6 種：strafe 直線、diver 衝鋒、weaver 蛇行、sweeper 橫掃、kamikaze 快速直衝、boss 大型）。
+// 敵機（10 種：基礎 strafe/diver/weaver/sweeper/kamikaze + 近未來 drone/missile/gunship/turret + boss 大型）。
 export const ENEMIES = {
   strafe: {
     hp: 2,
@@ -180,6 +180,7 @@ export const ENEMY_MISSILE = {
 // 波次（6 關）。每關 5 波（前 4 波雜兵 + 第 5 波 boss）。
 // 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選）, y: 生成 y（可選） }
 // 波間歇：WAVE.gap（幀）。
+// 敵機配置依關卡主題：L1-2 海關（drone/missile）、L3-4 海岸/城市（gunship/turret）、L5-6 要塞（全型混戰）。
 export const WAVE = {
   gap: 120, // 波間歇（幀，2s）
   level1: [
@@ -196,21 +197,21 @@ export const WAVE = {
       { t: 40, type: 'strafe' },
       { t: 40, type: 'weaver' },
     ],
-    // 波 3：diver 衝鋒
+    // 波 3：diver 衝鋒 + drone 無人機群
     [
       { t: 0, type: 'diver' },
       { t: 50, type: 'diver' },
-      { t: 100, type: 'strafe' },
+      { t: 80, type: 'drone' },
     ],
-    // 波 4：混成
+    // 波 4：混成（外海巡邏）：混成 + drone
     [
       { t: 0, type: 'strafe' },
       { t: 20, type: 'weaver' },
       { t: 40, type: 'diver' },
       { t: 60, type: 'strafe' },
-      { t: 80, type: 'weaver' },
+      { t: 80, type: 'drone' },
     ],
-    // 波 5：BOSS
+    // 波 5：BOSS（哨兵・旗艦）
     [
       { t: 0, type: 'boss' },
     ],
@@ -224,136 +225,136 @@ export const WAVE = {
       { t: 30, type: 'weaver' },
       { t: 60, type: 'strafe' },
     ],
-    // 波 2：diver 雙衝
+    // 波 2：diver 雙衝 + drone
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'diver' },
       { t: 60, type: 'strafe' },
-      { t: 60, type: 'weaver' },
+      { t: 60, type: 'drone' },
     ],
-    // 波 3：sweeper 登場
+    // 波 3：sweeper + missile 飛彈戰機
     [
       { t: 0, type: 'sweeper' },
       { t: 30, type: 'sweeper' },
-      { t: 60, type: 'strafe' },
+      { t: 60, type: 'missile' },
       { t: 90, type: 'strafe' },
     ],
-    // 波 4：混成壓力
+    // 波 4（風暴走廊）：混成壓力 + drone/missile
     [
       { t: 0, type: 'weaver' },
       { t: 0, type: 'diver' },
       { t: 30, type: 'strafe' },
       { t: 30, type: 'sweeper' },
-      { t: 60, type: 'weaver' },
-      { t: 80, type: 'diver' },
+      { t: 60, type: 'drone' },
+      { t: 80, type: 'missile' },
     ],
-    // 波 5：BOSS
+    // 波 5（颶風・飛艇）
     [
       { t: 0, type: 'boss' },
     ],
   ],
   level3: [
-    // 波 1：kamikaze 登場
+    // 波 1：kamikaze 登場 + drone
     [
       { t: 0, type: 'kamikaze' },
       { t: 30, type: 'strafe' },
       { t: 30, type: 'strafe' },
-      { t: 60, type: 'weaver' },
+      { t: 60, type: 'drone' },
     ],
-    // 波 2：多 diver
+    // 波 2：多 diver + gunship 炮艇
     [
       { t: 0, type: 'diver' },
       { t: 30, type: 'diver' },
       { t: 60, type: 'diver' },
-      { t: 40, type: 'strafe' },
+      { t: 40, type: 'gunship' },
     ],
-    // 波 3：sweeper + kamikaze
+    // 波 3：sweeper + turret 炮台
     [
       { t: 0, type: 'sweeper' },
       { t: 0, type: 'sweeper' },
-      { t: 40, type: 'kamikaze' },
+      { t: 40, type: 'turret' },
       { t: 70, type: 'strafe' },
     ],
-    // 波 4：高壓混成
+    // 波 4（港口接舷）：高壓混成 + gunship/turret
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'weaver' },
       { t: 20, type: 'kamikaze' },
-      { t: 40, type: 'strafe' },
+      { t: 40, type: 'gunship' },
       { t: 40, type: 'sweeper' },
-      { t: 70, type: 'diver' },
+      { t: 70, type: 'turret' },
     ],
-    // 波 5：BOSS
+    // 波 5（堡壘・轟炸機）
     [
       { t: 0, type: 'boss' },
     ],
   ],
   level4: [
-    // 波 1：密集 strafe + weaver
+    // 波 1：密集 strafe + weaver + turret
     [
       { t: 0, type: 'strafe' },
       { t: 0, type: 'strafe' },
       { t: 0, type: 'weaver' },
       { t: 20, type: 'strafe' },
       { t: 20, type: 'weaver' },
-      { t: 50, type: 'strafe' },
+      { t: 50, type: 'turret' },
     ],
-    // 波 2：kamikaze 連發
+    // 波 2：kamikaze 連發 + gunship
     [
       { t: 0, type: 'kamikaze' },
       { t: 20, type: 'kamikaze' },
       { t: 40, type: 'kamikaze' },
-      { t: 60, type: 'strafe' },
+      { t: 60, type: 'gunship' },
     ],
-    // 波 3：sweeper 夾擊
+    // 波 3：sweeper 夾擊 + turret
     [
       { t: 0, type: 'sweeper' },
       { t: 0, type: 'sweeper' },
       { t: 0, type: 'sweeper' },
       { t: 50, type: 'diver' },
-      { t: 80, type: 'diver' },
+      { t: 80, type: 'turret' },
     ],
-    // 波 4：全型混戰
+    // 波 4（城市深處）：全型混戰 + gunship/missile
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'weaver' },
       { t: 15, type: 'kamikaze' },
       { t: 30, type: 'sweeper' },
-      { t: 45, type: 'strafe' },
-      { t: 60, type: 'diver' },
-      { t: 75, type: 'weaver' },
+      { t: 45, type: 'gunship' },
+      { t: 60, type: 'missile' },
+      { t: 75, type: 'strafe' },
     ],
-    // 波 5：BOSS
+    // 波 5（利維坦・航母）
     [
       { t: 0, type: 'boss' },
     ],
   ],
   level5: [
-    // 波 1：kamikaze + sweeper 開場
+    // 波 1：kamikaze + sweeper + missile
     [
       { t: 0, type: 'kamikaze' },
       { t: 0, type: 'sweeper' },
       { t: 30, type: 'kamikaze' },
       { t: 30, type: 'sweeper' },
-      { t: 60, type: 'strafe' },
+      { t: 60, type: 'missile' },
     ],
-    // 波 2：diver 三連
+    // 波 2：diver 三連 + gunship
     [
       { t: 0, type: 'diver' },
       { t: 20, type: 'diver' },
       { t: 40, type: 'diver' },
       { t: 20, type: 'weaver' },
-      { t: 60, type: 'strafe' },
+      { t: 60, type: 'gunship' },
     ],
-    // 波 3：weaver 陣
+    // 波 3：weaver 陣 + turret
     [
       { t: 0, type: 'weaver' },
       { t: 0, type: 'weaver' },
       { t: 0, type: 'weaver' },
       { t: 40, type: 'kamikaze' },
-      { t: 70, type: 'sweeper' },
+      { t: 70, type: 'turret' },
     ],
-    // 波 4：極高壓
+    // 波 4（天穹外環）：極高壓 + 全型
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'kamikaze' },
@@ -361,10 +362,10 @@ export const WAVE = {
       { t: 30, type: 'diver' },
       { t: 30, type: 'weaver' },
       { t: 50, type: 'kamikaze' },
-      { t: 65, type: 'strafe' },
-      { t: 80, type: 'sweeper' },
+      { t: 65, type: 'gunship' },
+      { t: 80, type: 'missile' },
     ],
-    // 波 5：BOSS
+    // 波 5（守門人・要塞門）
     [
       { t: 0, type: 'boss' },
     ],
@@ -377,27 +378,27 @@ export const WAVE = {
       { t: 0, type: 'kamikaze' },
       { t: 20, type: 'diver' },
       { t: 40, type: 'sweeper' },
-      { t: 60, type: 'strafe' },
+      { t: 60, type: 'drone' },
     ],
-    // 波 2：kamikaze 暴雨
+    // 波 2：kamikaze 暴雨 + gunship
     [
       { t: 0, type: 'kamikaze' },
       { t: 15, type: 'kamikaze' },
       { t: 30, type: 'kamikaze' },
       { t: 45, type: 'kamikaze' },
       { t: 60, type: 'kamikaze' },
-      { t: 30, type: 'strafe' },
+      { t: 30, type: 'gunship' },
     ],
-    // 波 3：diver + sweeper 夾擊
+    // 波 3：diver + sweeper 夾擊 + turret
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'sweeper' },
       { t: 20, type: 'diver' },
       { t: 20, type: 'sweeper' },
       { t: 40, type: 'diver' },
-      { t: 60, type: 'weaver' },
+      { t: 60, type: 'turret' },
     ],
-    // 波 4：最終混戰
+    // 波 4（天穹核心）：最終混戰（全 9 型）
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'kamikaze' },
@@ -409,8 +410,10 @@ export const WAVE = {
       { t: 60, type: 'sweeper' },
       { t: 70, type: 'weaver' },
       { t: 80, type: 'diver' },
+      { t: 90, type: 'gunship' },
+      { t: 100, type: 'missile' },
     ],
-    // 波 5：FINAL BOSS
+    // 波 5（天降・軌道核心 FINAL BOSS）
     [
       { t: 0, type: 'boss' },
     ],
