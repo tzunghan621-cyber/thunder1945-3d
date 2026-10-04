@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
 import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES, BOSS_ENRAGE } from './config.js';
-import { scene } from './three-setup.js';
+import { scene, camera } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 import { spawnExplosion } from './particles.js';
 
@@ -60,6 +60,38 @@ function buildEnemyMesh(type) {
   return g;
 }
 
+/** boss 血條（billboard：背景 + 填充，面向鏡頭，boss 頭上）。回傳 { group, fill }。 */
+function buildBossHealthBar() {
+  const group = new THREE.Group();
+  const bg = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 0.8),
+    new THREE.MeshBasicMaterial({ color: 0x220000, side: THREE.DoubleSide, depthTest: false })
+  );
+  group.add(bg);
+  const fill = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 0.8),
+    new THREE.MeshBasicMaterial({ color: 0xff3344, side: THREE.DoubleSide, depthTest: false })
+  );
+  group.add(fill);
+  group.visible = false;
+  group.renderOrder = 999; // 最上層
+  scene.add(group);
+  return { group, fill };
+}
+
+/** 更新 boss 血條（位置 + 寬度 + billboard）。 */
+function updateBossHealthBar(bar, e) {
+  bar.group.visible = true;
+  bar.group.position.set(e.pos.x, e.pos.y + 5, e.pos.z);
+  bar.group.lookAt(camera.position); // billboard 面向鏡頭
+  const ratio = Math.max(0, e.hp / e.maxHp);
+  // 填充錨定左側、從右邊消減（scale.x 縮放 + 左對齊偏移）
+  bar.fill.scale.x = ratio;
+  bar.fill.position.x = -5 * (1 - ratio);
+  // 狂暴時變黃
+  bar.fill.material.color.setHex(e.enraged ? 0xffaa22 : 0xff3344);
+}
+
 /** 更新所有敵機（按型別推進 + boss 發子彈 + despawn）。dt 為幀單位。 */
 export function updateEnemies(dt) {
   // combo 倒數：window 內沒擊落就歸零
@@ -98,8 +130,7 @@ export function updateEnemies(dt) {
         // 狂暴偵測：hp ≤ 30% 觸發（只一次），換更兇彈型 + 倍率
         if (!e.enraged && e.hp <= e.maxHp * BOSS_ENRAGE.hpThreshold) {
           e.enraged = true;
-          G.enrageCount++; // main.js 讀增量觸發特效（紅邊/警報/震動）
-          G.enrageActive = true;
+          G.enrageCount++; // main.js 讀增量觸發特效（警報/震動；血條變黃 + 機身變紅由本模組處理）
           if (m.enrage) {
             m.fire = m.enrage.fire;
             if (m.enrage.spreadCount) m.spreadCount = m.enrage.spreadCount;
@@ -132,6 +163,8 @@ export function updateEnemies(dt) {
           const red = 0.55 + Math.sin(e.enrageFlash * 0.4) * 0.45;
           e.mesh.traverse(o => { if (o.material && o.material.color) o.material.color.setRGB(red, 0.1, 0.05); });
         }
+        // boss 頭上血條
+        if (e.healthBar) updateBossHealthBar(e.healthBar, e);
         break;
       }
     }
@@ -189,6 +222,7 @@ export function spawnEnemy(type, opts = {}) {
     e.maxHp = m.hp; // 狂暴偵測基準
     e.enraged = false;
     e.enrageFlash = 0; // 狂暴閃爍時鐘
+    e.healthBar = buildBossHealthBar(); // boss 頭上血條
   }
   mesh.position.copy(e.pos);
   scene.add(mesh);
@@ -217,13 +251,12 @@ export function killEnemy(e) {
   maybeDrop(e.pos.x, e.pos.y, e.pos.z); // 擊落掉落道具
   e.mesh.visible = false;
   scene.remove(e.mesh);
+  // boss 血條移除
+  if (e.healthBar) { e.healthBar.group.visible = false; scene.remove(e.healthBar.group); }
   const i = G.enemies.indexOf(e);
   if (i >= 0) G.enemies.splice(i, 1);
   // boss 死：清場剩餘護衛雜兵（避免殘留到下一波）
-  if (e.type === 'boss') {
-    clearGuards();
-    G.enrageActive = false; // boss 死，狂暴警示解除
-  }
+  if (e.type === 'boss') clearGuards();
   return pts;
 }
 
@@ -245,6 +278,7 @@ export function resetEnemies() {
   for (const e of G.enemies) {
     e.mesh.visible = false;
     scene.remove(e.mesh);
+    if (e.healthBar) { e.healthBar.group.visible = false; scene.remove(e.healthBar.group); }
   }
   G.enemies.length = 0;
   resetEnemyBullets();
