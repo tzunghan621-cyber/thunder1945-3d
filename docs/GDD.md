@@ -133,4 +133,5 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 - **M6.7**：飛彈拖線 + 敵機姿態 ✅（2026-10-04，①飛彈拖尾改拖尾帶（每發一條 ribbon Mesh、面向鏡頭梯形、頭寬尾窄漸淡、fog:false，取代 1px Line——WebGL lineWidth 多數平台被忽略、手機看不見）；②敵機 banking + pitch 姿態、diver/kamikaze 衝鋒機頭朝下）
 - **M6.8**：boss 殘血狂暴 ✅（2026-10-04，hp≤30% 觸發：換更兇彈型 + 發射間隔減半 + 移動×1.5 + 子彈×1.3；boss 頭上血條（billboard bar、狂暴變黃）+ 機身變紅閃爍 + 警報音 + 震動；重開時血條清空）
 - **M6.9**：劇情落地 ✅（2026-10-05，現代空軍/近未來背景進程式：LEVEL_NAMES 中文 6 關 + BOSS_NAMES 6 種 boss 名/種別 + STORY 選單背景 + 過關顯示下一 boss + boss 登場 toast 名字 + victory/gameover 劇情結尾）
-- **M7**：GLTF 模型替換（可選，美化）
+- **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異）
+- **M8**：GLTF 模型替換（可選，美化）
