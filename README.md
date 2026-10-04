@@ -31,6 +31,7 @@ M6.5 手感調整（2026-10-04）：①距離感——鏡頭拉遠（offset z-16
 M6.6 距離隨機 + boss 護衛（2026-10-04）：①敵機生成深度隨機化（ENEMIES.spawnZSpread ±40~60，打破「都同一距離出現」的固定感；diver/kamikaze 朝玩家方向改用實際生成 z）；②boss 伴隨護衛雜兵（BOSS_GUARDS 表：L1 2 架→L6 5 架，boss 登場時分散在兩側同深度生成，boss 死時 clearGuards 清場剩餘護衛）。
 M6.7 飛彈拖線 + 敵機姿態（2026-10-04）：①飛彈拖尾改「拖尾帶」（bullets.js 每發配一條 ribbon Mesh：一串面向鏡頭的梯形、頭寬尾窄、頭亮尾暗漸淡 vertexColors、fog:false 不被霧淡化；取代原 1px THREE.Line——WebGL lineWidth 多數平台被忽略、永遠 1px，手機解析度下看不見；移除 particles.js 的 spawnTrail/updateTrails 點狀拖尾池）；②敵機姿態（banking：橫向速度→機身傾斜 rot.z=-dx*0.5；pitch：垂直速度→機頭俯仰 rot.x=dy*0.3；diver/kamikaze 衝鋒額外機頭朝下 +0.35）。
 M6.8 boss 殘血狂暴（2026-10-04）：boss 血量 ≤ 30%（BOSS_ENRAGE.hpThreshold）觸發狂暴（只一次、到死為止）——換更兇彈型（BOSS_MODES 各關 enrage：L1 single→spread3、L2 spread3→spread5、L3 burst3→burst5、L4 spread4→ring8、L5 ring8→ring12、L6 burst4→burst6）+ 發射間隔減半 + 移動 ×1.5 + 子彈速度 ×1.3；視覺 boss 頭上血條（billboard bar、狂暴變黃）+ 機身變紅閃爍、警報音（sfx 'enrage' 低頻下墜雙音）、震動 screenShake(4)；重開時血條清空。
+M6.9 劇情落地（2026-10-05）：現代空軍/近未來背景進程式——①LEVEL_NAMES 改中文 6 關（外海巡邏/風暴走廊/港口接舷/城市深處/天穹外環/天穹核心）；②新增 BOSS_NAMES（6 關 6 種 boss 名+種別：哨兵旗艦/颶風飛艇/堡壘轟炸機/利維坦航母/守門人要塞門/天降軌道核心）；③STORY 選單加劇情背景（STORY：曙光合眾國/天穹要塞/玩家呼號風暴）、過關顯示下一 boss 名、boss 登場 toast 顯示名字（⚠ 堡壘（轟炸機））、victory/gameover 加劇情結尾（天穹核心擊破・曙光合眾國瓦解 / 風暴中彈）。
 M7 GLTF 模型替換（可選）。
 
 ## 架構原則

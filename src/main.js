@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
-import { CAMERA } from './config.js';
+import { CAMERA, BOSS_NAMES } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
@@ -56,6 +56,7 @@ async function init() {
   let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
   let _prevEnrage = 0; // boss 狂暴偵測（警報/震動/紅邊）
+  let _prevBoss = 0; // boss 登場偵測（名字 banner）
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -98,6 +99,13 @@ async function init() {
       sfx('enrage');
     }
     _prevEnrage = G.enrageCount;
+    // boss 登場偵測（名字 banner）
+    const bossCount = G.enemies.filter(e => e.type === 'boss').length;
+    if (bossCount > 0 && _prevBoss === 0) {
+      const bn = BOSS_NAMES[G.level - 1] || { name: 'BOSS', kind: '' };
+      showToast(`⚠ ${bn.name}（${bn.kind}）`, '#ff5544');
+    }
+    _prevBoss = bossCount;
     // 受擊偵測（lives 減少）
     if (G.lives < _prevLives) sfx('hit');
     _prevLives = G.lives;

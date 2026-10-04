@@ -387,15 +387,33 @@ export const BOSS_ENRAGE = {
   bulletSpeedMul: 1.3,  // 子彈速度 ×1.3
 };
 
-// 關卡名稱（顯示用）。
+// 關卡名稱（顯示用）——劇情：外海→海岸→城市→天穹要塞。
 export const LEVEL_NAMES = [
-  'Pacific Patrol',
-  'Coral Sea',
-  'Midway',
-  'Guadalcanal',
-  'Leyte Gulf',
-  'Okinawa',
+  '外海巡邏',
+  '風暴走廊',
+  '港口接舷',
+  '城市深處',
+  '天穹外環',
+  '天穹核心',
 ];
+
+// boss 名稱 + 種別（顯示用）——6 關 6 種。
+export const BOSS_NAMES = [
+  { name: '哨兵', kind: '旗艦' },
+  { name: '颶風', kind: '飛艇' },
+  { name: '堡壘', kind: '轟炸機' },
+  { name: '利維坦', kind: '航母' },
+  { name: '守門人', kind: '要塞門' },
+  { name: '天降', kind: '軌道核心' },
+];
+
+// 劇情背景（選單顯示）。
+export const STORY = {
+  enemy: '曙光合眾國',
+  fort: '天穹要塞',
+  player: '風暴',
+  tagline: '曙光合眾國啟動「天穹要塞」\n盟軍王牌「風暴」突入',
+};
 
 // 高紀錄 / 存檔 key。
 export const STORAGE_KEY = 'stormstrike_highscore';

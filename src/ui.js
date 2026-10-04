@@ -2,8 +2,8 @@
 //  ui.js — HUD + 選單 overlay（DOM，2D 疊在 WebGL 之上）。
 // ============================================================
 import { G, comboMult } from './game.js';
-import { getWave, getLevel, getWaveTotal, TOTAL_LEVELS } from './waves.js';
-import { LEVEL_NAMES } from './config.js';
+import { getWave, getLevel, getWaveTotal } from './waves.js';
+import { LEVEL_NAMES, BOSS_NAMES, STORY } from './config.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
@@ -72,17 +72,19 @@ export function updateUI() {
     `SCORE ${G.score}${combo}\nLV${getLevel()} WAVE ${getWave()}/${getWaveTotal()}  LIVES ${Math.max(0, G.lives)}  MISSILE ${cd}${pw}${sh}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = 'STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>';
+    menuEl.innerHTML = `STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:13px;line-height:1.5">${STORY.tagline.replace('\n', '<br>')}</span><br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>`;
   } else if (G.state === 'levelclear') {
     menuEl.style.display = 'block';
     const nextName = LEVEL_NAMES[getLevel()] || '';
-    menuEl.innerHTML = `LEVEL ${getLevel()} CLEAR!<br><span style="font-size:14px">SCORE ${G.score}<br>下一關：${getLevel() + 1} ${nextName}<br>觸控 / Enter 進入</span>`;
+    const nextBoss = BOSS_NAMES[getLevel()] || null;
+    const bossLine = nextBoss ? `BOSS：${nextBoss.name}（${nextBoss.kind}）<br>` : '';
+    menuEl.innerHTML = `LEVEL ${getLevel()} CLEAR!<br><span style="font-size:14px">SCORE ${G.score}<br>下一關：${getLevel() + 1} ${nextName}<br>${bossLine}觸控 / Enter 進入</span>`;
   } else if (G.state === 'victory') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">${TOTAL_LEVELS} 關全破！<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
+    menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">天穹核心擊破・${STORY.enemy}瓦解<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
   } else if (G.state === 'gameover') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）</span>`;
+    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">${STORY.player}中彈<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）</span>`;
   } else if (G.paused) {
     menuEl.style.display = 'block';
     menuEl.innerHTML = 'PAUSED<br><span style="font-size:14px">按 P 繼續</span>';
