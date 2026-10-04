@@ -88,6 +88,21 @@ export function checkCollisions() {
     }
   }
 
+  // ---- 敵方導引飛彈 vs 玩家（swept：飛彈會轉向、防跳過）----
+  if (G.pInvincible > 0) return;
+  for (let i = G.enemyMissiles.length - 1; i >= 0; i--) {
+    const b = G.enemyMissiles[i];
+    const px = b.pos.x - b.vel.x, py = b.pos.y - b.vel.y, pz = b.pos.z - b.vel.z; // 上一幀
+    const rr = player.hitboxRadius + b.radius;
+    if (segHitsSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
+                      player.pos.x, player.pos.y, player.pos.z, rr)) {
+      b.mesh.visible = false;
+      G.enemyMissiles.splice(i, 1);
+      playerHit();
+      break;
+    }
+  }
+
   // ---- 玩家 vs 島嶼（無敵期跳過）----
   if (G.pInvincible > 0) return;
   for (const isl of islands) {

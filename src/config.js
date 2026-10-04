@@ -116,6 +116,65 @@ export const ENEMIES = {
     sineAmp: 12,         // 橫向 sine 振幅
     sineFreq: 0.02,
   },
+  // ---- 近未來新增（曙光合眾國）----
+  drone: {
+    hp: 1,
+    score: 60,
+    speed: 1.4,          // 快
+    hitboxRadius: 0.5,
+    spawnZ: 190,
+    spawnZSpread: 40,
+    despawnZ: -40,
+    xRange: 14,
+    swarmCount: 3,       // 群生成數量（V 字）
+  },
+  missile: {
+    hp: 3,
+    score: 300,
+    speed: 0.6,
+    hitboxRadius: 1.2,
+    spawnZ: 190,
+    spawnZSpread: 50,
+    despawnZ: -40,
+    xRange: 14,
+    fireInterval: 90,    // 每 90 幀（1.5s）發一發導引飛彈
+  },
+  gunship: {
+    hp: 8,
+    score: 500,
+    speed: 0.35,         // 慢
+    hitboxRadius: 2.0,
+    spawnZ: 170,
+    spawnZSpread: 40,
+    despawnZ: -40,
+    xRange: 10,
+    fireInterval: 70,    // 每 70 幀（1.17s）發 spread
+    spreadCount: 5,
+    spreadAngle: 0.4,
+    bulletSpeed: 3.5,
+  },
+  turret: {
+    hp: 6,
+    score: 400,
+    speed: 0,            // 固定不推進
+    hitboxRadius: 1.5,
+    spawnZ: 140,
+    spawnZSpread: 30,
+    despawnZ: -40,         // 跟世界推進、過頭 despawn
+    xRange: 18,
+    aimCooldown: 30,     // 瞄準預警幀
+    fireInterval: 60,    // 每 60 幀（1s）發一發
+    bulletSpeed: 4.5,
+  },
+};
+
+// 敵方導引飛彈（missile 戰機發，朝玩家導引、可閃避）。
+export const ENEMY_MISSILE = {
+  maxCount: 12,
+  speed: 1.6,            // 比玩家慢（可閃）
+  turnRate: 0.08,        // 導引轉向率
+  lifetime: 300,         // 5s
+  radius: 0.5,
 };
 
 // 波次（6 關）。每關 5 波（前 4 波雜兵 + 第 5 波 boss）。

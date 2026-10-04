@@ -8,7 +8,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
-import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES, BOSS_ENRAGE } from './config.js';
+import { ENEMIES, ENEMY_BULLET, ENEMY_MISSILE, COMBO, BOSS_MODES, BOSS_ENRAGE, WORLD } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 import { spawnExplosion } from './particles.js';
@@ -45,6 +45,79 @@ function buildEnemyMesh(type) {
     return g;
   }
 
+  // ---- 近未來新增（各自幾何，不疊基礎飛機）----
+  if (type === 'drone') {
+    // 小型無人機：小機身 + 四角旋翼臂
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.8), bodyMat);
+    g.add(body);
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x552211, roughness: 0.6 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.6), armMat);
+      arm.position.set(sx * 0.4, 0.1, sz * 0.4);
+      g.add(arm);
+      const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 8), armMat);
+      rotor.position.set(sx * 0.6, 0.15, sz * 0.6);
+      g.add(rotor);
+    }
+    return g;
+  }
+  if (type === 'missile') {
+    // 飛彈戰機：修長噴射機 + 側掛飛彈艙
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 4.0), bodyMat);
+    g.add(body);
+    const nose2 = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.5, 12), bodyMat);
+    nose2.rotation.x = -Math.PI / 2;
+    nose2.position.z = -2.7;
+    g.add(nose2);
+    const wing2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.1, 1.2), wingMat);
+    wing2.position.z = 0.5;
+    g.add(wing2);
+    const podMat = new THREE.MeshStandardMaterial({ color: 0x441111, roughness: 0.5 });
+    for (const sx of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 2.0), podMat);
+      pod.position.set(sx * 1.6, -0.3, -0.5);
+      g.add(pod);
+    }
+    return g;
+  }
+  if (type === 'gunship') {
+    // 炮艇：大型重型機 + 側掛砲
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.4, 5.0), bodyMat);
+    g.add(body);
+    const nose3 = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.5, 12), bodyMat);
+    nose3.rotation.x = -Math.PI / 2;
+    nose3.position.z = -3.7;
+    g.add(nose3);
+    const wing3 = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.3, 2.5), wingMat);
+    wing3.position.z = 0.5;
+    g.add(wing3);
+    const cannonMat = new THREE.MeshStandardMaterial({ color: 0x331100, roughness: 0.5, metalness: 0.4 });
+    for (const sx of [-1, 1]) {
+      const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 2.5, 8), cannonMat);
+      cannon.rotation.x = Math.PI / 2;
+      cannon.position.set(sx * 2.0, -0.2, -1.5);
+      g.add(cannon);
+    }
+    return g;
+  }
+  if (type === 'turret') {
+    // 防空炮台：固定底座 + 砲管（朝玩家）
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.7, metalness: 0.3 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.0, 1.0, 8), baseMat);
+    g.add(base);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), bodyMat);
+    dome.position.y = 0.5;
+    g.add(dome);
+    const barrelMat = new THREE.MeshStandardMaterial({ color: 0x331100, roughness: 0.5, metalness: 0.4 });
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3.0, 8), barrelMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.z = -1.5;
+    barrel.position.y = 0.8;
+    g.add(barrel);
+    return g;
+  }
+
+  // ---- 基礎飛機（strafe/diver/weaver/sweeper/kamikaze）----
   const fuselage = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 3.0), bodyMat);
   g.add(fuselage);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.2, 12), bodyMat);
@@ -104,6 +177,7 @@ export function updateEnemies(dt) {
     const s = ENEMIES[e.type];
     switch (e.type) {
       case 'strafe':
+      case 'drone':
         e.pos.z -= s.speed * dt;
         break;
       case 'diver':
@@ -123,6 +197,36 @@ export function updateEnemies(dt) {
           scene.remove(e.mesh);
           G.enemies.splice(i, 1);
           continue;
+        }
+        break;
+      case 'missile':
+        // 飛彈戰機：緩慢推進 + 發導引飛彈
+        e.pos.z -= s.speed * dt;
+        e.fireTimer = (e.fireTimer || 0) + dt;
+        if (e.fireTimer >= s.fireInterval) {
+          e.fireTimer = 0;
+          fireEnemyMissile(e.pos.x, e.pos.y, e.pos.z);
+        }
+        break;
+      case 'gunship':
+        // 炮艇：慢推進 + spread 重彈
+        e.pos.z -= s.speed * dt;
+        e.fireTimer = (e.fireTimer || 0) + dt;
+        if (e.fireTimer >= s.fireInterval) {
+          e.fireTimer = 0;
+          fireGunshipBullets(e, s);
+        }
+        break;
+      case 'turret':
+        // 防空炮台：跟世界推進（固定在地面、隨地面朝玩家來）、砲管瞄準玩家、發射
+        e.pos.z -= WORLD.scrollSpeed * dt;
+        e.mesh.lookAt(G.px, G.py, G.pz); // 砲管朝玩家
+        e.fireTimer = (e.fireTimer || 0) + dt;
+        if (e.fireTimer >= s.fireInterval) {
+          e.fireTimer = 0;
+          const dx = G.px - e.pos.x, dy = G.py - e.pos.y, dz = G.pz - e.pos.z;
+          const d = Math.hypot(dx, dy, dz) || 1;
+          fireSingle(e.pos.x, e.pos.y, e.pos.z, dx / d, dy / d, dz / d, s.bulletSpeed);
         }
         break;
       case 'boss': {
@@ -170,15 +274,18 @@ export function updateEnemies(dt) {
     }
     e.mesh.position.copy(e.pos);
     // 姿態：banking（橫向速度→傾斜）+ pitch（垂直速度→機頭俯仰），飛機感
-    e._prevX = (e._prevX === undefined) ? e.pos.x : e._prevX;
-    e._prevY = (e._prevY === undefined) ? e.pos.y : e._prevY;
-    const dx = e.pos.x - e._prevX;
-    const dy = e.pos.y - e._prevY;
-    e._prevX = e.pos.x;
-    e._prevY = e.pos.y;
-    e.mesh.rotation.z = -dx * 0.5; // banking（右移右傾）
-    e.mesh.rotation.x = dy * 0.3;  // pitch（上升機頭上）
-    if (e.type === 'diver' || e.type === 'kamikaze') e.mesh.rotation.x += 0.35; // 衝鋒機頭朝下
+    // turret 固定、用 lookAt 維持砲管朝向，不走 banking
+    if (e.type !== 'turret') {
+      e._prevX = (e._prevX === undefined) ? e.pos.x : e._prevX;
+      e._prevY = (e._prevY === undefined) ? e.pos.y : e._prevY;
+      const dx = e.pos.x - e._prevX;
+      const dy = e.pos.y - e._prevY;
+      e._prevX = e.pos.x;
+      e._prevY = e.pos.y;
+      e.mesh.rotation.z = -dx * 0.5; // banking（右移右傾）
+      e.mesh.rotation.x = dy * 0.3;  // pitch（上升機頭上）
+      if (e.type === 'diver' || e.type === 'kamikaze') e.mesh.rotation.x += 0.35; // 衝鋒機頭朝下
+    }
     if (e.type !== 'boss' && e.pos.z < s.despawnZ) {
       e.mesh.visible = false;
       scene.remove(e.mesh);
@@ -236,6 +343,15 @@ export function spawnEnemy(type, opts = {}) {
       g.isGuard = true;
     });
   }
+  // drone 群生成：V 字編隊（首架 + 兩側斜後方；sub-drone 不再生成）
+  if (type === 'drone' && !opts.noSwarm) {
+    const n = s.swarmCount || 3;
+    for (let i = 1; i < n; i++) {
+      const side = i % 2 === 1 ? 1 : -1;
+      const row = Math.ceil(i / 2);
+      spawnEnemy('drone', { x: x + side * row * 4, y: y + row * 1.5, z: z + row * 6, noSwarm: true });
+    }
+  }
   return e;
 }
 
@@ -282,6 +398,7 @@ export function resetEnemies() {
   }
   G.enemies.length = 0;
   resetEnemyBullets();
+  resetEnemyMissiles();
 }
 
 // ---- 敵機子彈（object pool）----
@@ -314,6 +431,82 @@ function fireSingle(x, y, z, dirX, dirY, dirZ, speed) {
   mesh.visible = true;
   mesh.position.copy(b.pos);
   G.enemyBullets.push(b);
+}
+
+/** 炮艇 spread 重彈（朝玩家扇形展開）。 */
+function fireGunshipBullets(e, s) {
+  const x = e.pos.x, y = e.pos.y, z = e.pos.z;
+  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
+  const d = Math.hypot(dx, dy, dz) || 1;
+  const bx = dx / d, by = dy / d, bz = dz / d;
+  const n = s.spreadCount || 5;
+  for (let i = 0; i < n; i++) {
+    const a = (i - (n - 1) / 2) * s.spreadAngle;
+    const rx = bx * Math.cos(a) - by * Math.sin(a);
+    const ry = bx * Math.sin(a) + by * Math.cos(a);
+    fireSingle(x, y, z, rx, ry, bz, s.bulletSpeed);
+  }
+}
+
+// ---- 敵方導引飛彈（missile 戰機發，朝玩家導引、可閃避）----
+const emPool = [];
+const emGeo = new THREE.CylinderGeometry(ENEMY_MISSILE.radius, ENEMY_MISSILE.radius, 1.5, 8);
+const emMat = new THREE.MeshBasicMaterial({ color: 0xff8833 });
+for (let i = 0; i < ENEMY_MISSILE.maxCount; i++) {
+  const m = new THREE.Mesh(emGeo, emMat);
+  m.visible = false;
+  scene.add(m);
+  emPool.push(m);
+}
+let emCursor = 0;
+
+/** 發一發朝玩家的導引飛彈。 */
+function fireEnemyMissile(x, y, z) {
+  let mesh = null;
+  for (let i = 0; i < emPool.length; i++) {
+    const idx = (emCursor + i) % emPool.length;
+    if (!emPool[idx].visible) { mesh = emPool[idx]; emCursor = (idx + 1) % emPool.length; break; }
+  }
+  if (!mesh) return;
+  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
+  const d = Math.hypot(dx, dy, dz) || 1;
+  const b = {
+    mesh,
+    pos: new THREE.Vector3(x, y, z),
+    vel: new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed),
+    life: ENEMY_MISSILE.lifetime,
+    radius: ENEMY_MISSILE.radius,
+  };
+  mesh.visible = true;
+  mesh.position.copy(b.pos);
+  G.enemyMissiles.push(b);
+}
+
+/** 更新敵方導引飛彈（朝玩家導引）。dt 為幀單位。 */
+export function updateEnemyMissiles(dt) {
+  for (let i = G.enemyMissiles.length - 1; i >= 0; i--) {
+    const b = G.enemyMissiles[i];
+    // 導引：vel 朝玩家方向轉向（turnRate）
+    const dx = G.px - b.pos.x, dy = G.py - b.pos.y, dz = G.pz - b.pos.z;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    const target = new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed);
+    b.vel.lerp(target, ENEMY_MISSILE.turnRate * dt);
+    b.pos.addScaledVector(b.vel, dt);
+    b.life -= dt;
+    if (b.life <= 0 || b.pos.z < -20) {
+      b.mesh.visible = false;
+      G.enemyMissiles.splice(i, 1);
+      continue;
+    }
+    b.mesh.position.copy(b.pos);
+    b.mesh.lookAt(G.px, G.py, G.pz); // 飛彈頭朝玩家
+  }
+}
+
+/** 清空敵方導引飛彈。 */
+export function resetEnemyMissiles() {
+  for (const b of G.enemyMissiles) b.mesh.visible = false;
+  G.enemyMissiles.length = 0;
 }
 
 /** boss 依模式發子彈：single 單發 / spread 扇形 / burst 連發(角度錯開) / ring 環形。speed 可覆蓋（狂暴更快）。 */

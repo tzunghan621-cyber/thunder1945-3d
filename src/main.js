@@ -8,7 +8,7 @@ import { CAMERA, BOSS_NAMES } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
-import { updateEnemies, resetEnemies, updateEnemyBullets } from './enemies.js';
+import { updateEnemies, resetEnemies, updateEnemyBullets, updateEnemyMissiles } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles } from './particles.js';
 import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS } from './waves.js';
@@ -77,6 +77,7 @@ async function init() {
     updateBullets(dt);
     updateEnemies(dt);
     updateEnemyBullets(dt);
+    updateEnemyMissiles(dt);
     updatePowerups(dt);
     checkCollisions();
     // 命中/擊落回饋（偵測增量）

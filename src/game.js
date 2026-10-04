@@ -41,6 +41,7 @@ export const G = {
   bullets: [],
   enemies: [],
   enemyBullets: [],
+  enemyMissiles: [],
 
   // 輸入
   keys: {},
