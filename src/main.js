@@ -10,7 +10,7 @@ import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets } from './enemies.js';
 import { checkCollisions } from './collisions.js';
-import { updateParticles, resetParticles, updateTrails } from './particles.js';
+import { updateParticles, resetParticles } from './particles.js';
 import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS } from './waves.js';
 import { updatePowerups, resetPowerups, setPickupCallback } from './powerups.js';
 import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
@@ -94,7 +94,6 @@ async function init() {
     if (G.lives < _prevLives) sfx('hit');
     _prevLives = G.lives;
     updateParticles(dt);
-    updateTrails(dt);
     updateEnvironment(dt);
   }
 
@@ -213,6 +212,9 @@ async function init() {
     window.__player = player;
     const bl = await import('./bullets.js');
     window.__findLock = bl.findLockTarget;
+    window.__fire = bl.fireBullet;
+    const ts = await import('./three-setup.js');
+    window.__scene = ts.scene;
     const en = await import('./enemies.js');
     window.__spawnEnemy = en.spawnEnemy;
     window.__killEnemy = en.killEnemy;

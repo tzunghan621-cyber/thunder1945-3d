@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { G } from './game.js';
 import { BULLET, PLAYER, HOMING } from './config.js';
 import { scene, camera } from './three-setup.js';
-import { spawnTrail } from './particles.js';
 
 const _dir = new THREE.Vector3();
 const _desired = new THREE.Vector3();
@@ -27,6 +26,34 @@ for (let i = 0; i < BULLET.maxCount; i++) {
   pool.push(m);
 }
 let poolCursor = 0;
+
+// ---- 拖尾線池（跟子彈池配對，每發一條 Line：歷史軌跡 + 頭亮尾暗漸淡）----
+const TRAIL_LEN = 6; // 歷史點數（線長 ≈ TRAIL_LEN × 子彈每幀位移）
+const trailPool = [];
+const trailMat = new THREE.LineBasicMaterial({
+  color: 0xffcc55,
+  transparent: true,
+  opacity: 0.85,
+  vertexColors: true,
+});
+for (let i = 0; i < BULLET.maxCount; i++) {
+  const geo = new THREE.BufferGeometry();
+  const posArr = new Float32Array(TRAIL_LEN * 3);
+  const colArr = new Float32Array(TRAIL_LEN * 3);
+  for (let k = 0; k < TRAIL_LEN; k++) {
+    const t = 1 - k / (TRAIL_LEN - 1); // 頭 1 → 尾 0（漸淡）
+    colArr[k * 3] = 1.0 * t;
+    colArr[k * 3 + 1] = 0.8 * t;
+    colArr[k * 3 + 2] = 0.3 * t;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  const line = new THREE.Line(geo, trailMat);
+  line.visible = false;
+  line.frustumCulled = false;
+  scene.add(line);
+  trailPool.push(line);
+}
 
 // ---- 鎖定 reticle（被鎖敵機上的紅色菱形框，billboard 面向鏡頭，脈動強化鎖定感）----
 const reticle = new THREE.Group();
@@ -71,10 +98,10 @@ export function clearVolleyLocks() { _volleyLocks.clear(); }
 
 export function fireBullet(xOffset = 0) {
   // 找一個 hidden 的 mesh（池滿則回 null）
-  let mesh = null;
+  let mesh = null, meshIdx = -1;
   for (let i = 0; i < pool.length; i++) {
     const idx = (poolCursor + i) % pool.length;
-    if (!pool[idx].visible) { mesh = pool[idx]; poolCursor = (idx + 1) % pool.length; break; }
+    if (!pool[idx].visible) { mesh = pool[idx]; meshIdx = idx; poolCursor = (idx + 1) % pool.length; break; }
   }
   if (!mesh) return null;
 
@@ -82,14 +109,17 @@ export function fireBullet(xOffset = 0) {
   if (target) _volleyLocks.add(target);
   const b = {
     mesh,
+    trail: trailPool[meshIdx], // 跟子彈池配對的拖尾線
     pos: new THREE.Vector3(G.px + xOffset, G.py, G.pz + 2.0), // 機鼻前方
     vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
     life: PLAYER.bulletLifetime,
     radius: BULLET.radius,
     target, // 導引目標（可能 null）
+    trailPts: [], // 歷史軌跡點（頭新尾舊，最多 TRAIL_LEN）
   };
   mesh.visible = true;
   mesh.position.copy(b.pos);
+  b.trail.visible = true;
   G.bullets.push(b);
   return b;
 }
@@ -108,6 +138,7 @@ export function updateBullets(dt) {
           // 超調防護：子彈已衝過目標（速度方向與目標方向成負角）→ 消滅，防繞圈
           if (b.vel.dot(_desired) < 0) {
             b.mesh.visible = false;
+            if (b.trail) b.trail.visible = false;
             G.bullets.splice(i, 1);
             continue;
           }
@@ -128,6 +159,7 @@ export function updateBullets(dt) {
     b.life -= dt;
     if (b.life <= 0) {
       b.mesh.visible = false;
+      if (b.trail) b.trail.visible = false;
       G.bullets.splice(i, 1);
       continue;
     }
@@ -135,9 +167,17 @@ export function updateBullets(dt) {
     // 子彈朝向速度方向（導引彎軌視覺）
     _dir.copy(b.vel).normalize();
     b.mesh.quaternion.setFromUnitVectors(_fwd, _dir);
-    // 拖尾：機尾（速度反方向）噴尾焰（每幀 2 顆，手機看得見）
-    spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xffcc55);
-    spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xff8833);
+    // 拖尾線：記錄歷史軌跡（頭新尾舊），寫入 Line 幾何（頭亮尾暗漸淡）
+    b.trailPts.unshift(b.pos.x, b.pos.y, b.pos.z);
+    if (b.trailPts.length > TRAIL_LEN * 3) b.trailPts.length = TRAIL_LEN * 3;
+    const posAttr = b.trail.geometry.attributes.position;
+    for (let k = 0; k < TRAIL_LEN; k++) {
+      const o = k * 3;
+      posAttr.array[o] = b.trailPts[o] !== undefined ? b.trailPts[o] : b.pos.x;
+      posAttr.array[o + 1] = b.trailPts[o + 1] !== undefined ? b.trailPts[o + 1] : b.pos.y;
+      posAttr.array[o + 2] = b.trailPts[o + 2] !== undefined ? b.trailPts[o + 2] : b.pos.z;
+    }
+    posAttr.needsUpdate = true;
   }
 
   // reticle：跟隨當前鎖定目標（脈動 + billboard 面向鏡頭，強化鎖定感）
@@ -159,13 +199,17 @@ export function updateBullets(dt) {
 /** 子彈命中時回收（碰撞模組呼叫）。 */
 export function killBullet(b) {
   b.mesh.visible = false;
+  if (b.trail) b.trail.visible = false;
   const i = G.bullets.indexOf(b);
   if (i >= 0) G.bullets.splice(i, 1);
 }
 
 /** 重置（重開遊戲時清空）。 */
 export function resetBullets() {
-  for (const b of G.bullets) b.mesh.visible = false;
+  for (const b of G.bullets) {
+    b.mesh.visible = false;
+    if (b.trail) b.trail.visible = false;
+  }
   G.bullets.length = 0;
   reticle.visible = false;
 }

@@ -116,6 +116,16 @@ export function updateEnemies(dt) {
       }
     }
     e.mesh.position.copy(e.pos);
+    // 姿態：banking（橫向速度→傾斜）+ pitch（垂直速度→機頭俯仰），飛機感
+    e._prevX = (e._prevX === undefined) ? e.pos.x : e._prevX;
+    e._prevY = (e._prevY === undefined) ? e.pos.y : e._prevY;
+    const dx = e.pos.x - e._prevX;
+    const dy = e.pos.y - e._prevY;
+    e._prevX = e.pos.x;
+    e._prevY = e.pos.y;
+    e.mesh.rotation.z = -dx * 0.5; // banking（右移右傾）
+    e.mesh.rotation.x = dy * 0.3;  // pitch（上升機頭上）
+    if (e.type === 'diver' || e.type === 'kamikaze') e.mesh.rotation.x += 0.35; // 衝鋒機頭朝下
     if (e.type !== 'boss' && e.pos.z < s.despawnZ) {
       e.mesh.visible = false;
       scene.remove(e.mesh);
