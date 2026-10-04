@@ -28,6 +28,7 @@ refactor 整理（2026-10-03）：修冷卻單位 bug（0.08→4.8 幀/級）、
 M5 環境細化 + 音效（2026-10-04）：environment.js（海面波浪 vertex displacement、天空穹頂漸層 shader、雲層、島嶼植被、6 關色調切換）、audio.js（WebAudio 純合成 SFX 發射/爆炸/受擊/道具 + 簡易 BGM 琶音，首次手勢解鎖 AudioContext）；移除地面格線。
 M5.5 改名 + 體驗細化（2026-10-04）：改名 Storm Strike（風暴突擊）（瀏覽器標題/選單主標/WebGL fallback/STORAGE_KEY）；音樂跟隨暫停（pauseAudio/resumeAudio 凍結 AudioContext）；切關大字 banner（showLevelBanner，顯示 LEVEL N + 關卡名稱 2s）+ 過關/GameOver 顯示關卡名稱（LEVEL_NAMES 表）。
 M6.5 手感調整（2026-10-04）：①距離感——鏡頭拉遠（offset z-16→-20/y6.5→7.5、lookAhead 6→8）+ 敵機生成距離拉遠（strafe/weaver 180、diver/kamikaze 200、sweeper 160、boss 160）增預警；②移動——玩家加慣性（inertia 0.12，速度朝目標 lerp，飛機 banking 感）+ 降速 1.4→1.1 + 機身 banking 傾斜；③打擊回饋+鎖定——命中火花 spawnHitSpark + impact 音效 + 輕微震動（hitCount 增量偵測）、reticle 加大+脈動+中心點+四角刻度、導引更跟手（turnRate 0.65→0.78、鎖定圓錐 ±45→±55°、lockRange 120→140）。
+M6.6 距離隨機 + boss 護衛（2026-10-04）：①敵機生成深度隨機化（ENEMIES.spawnZSpread ±40~60，打破「都同一距離出現」的固定感；diver/kamikaze 朝玩家方向改用實際生成 z）；②boss 伴隨護衛雜兵（BOSS_GUARDS 表：L1 2 架→L6 5 架，boss 登場時分散在兩側同深度生成，boss 死時 clearGuards 清場剩餘護衛）。
 M7 GLTF 模型替換（可選）。
 
 ## 架構原則

@@ -11,6 +11,17 @@ import { G, comboMult } from './game.js';
 import { ENEMIES, ENEMY_BULLET, COMBO, BOSS_MODES } from './config.js';
 import { scene } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
+import { spawnExplosion } from './particles.js';
+
+// boss 護衛雜兵（依關卡，boss 死時一起清場）。
+const BOSS_GUARDS = {
+  1: ['strafe', 'strafe'],
+  2: ['weaver', 'weaver', 'strafe'],
+  3: ['diver', 'diver', 'strafe'],
+  4: ['sweeper', 'sweeper', 'strafe', 'weaver'],
+  5: ['kamikaze', 'kamikaze', 'weaver', 'weaver'],
+  6: ['diver', 'diver', 'kamikaze', 'kamikaze', 'strafe'],
+};
 
 // ---- 程序化幾何：敵機（紅褐色，nose 朝 -z）----
 function buildEnemyMesh(type) {
@@ -119,12 +130,15 @@ export function spawnEnemy(type, opts = {}) {
   const mesh = buildEnemyMesh(type);
   let x = opts.x !== undefined ? opts.x : (Math.random() * 2 - 1) * s.xRange;
   let y = opts.y !== undefined ? opts.y : 4 + Math.random() * 10;
+  // 生成深度隨機化（打破「敵機都同一距離出現」的固定感）
+  const spread = s.spawnZSpread || 0;
+  const z = opts.z !== undefined ? opts.z : s.spawnZ + (Math.random() * 2 - 1) * spread;
   if (type === 'boss') { x = 0; y = 10; }
   if (type === 'sweeper') { x = (Math.random() < 0.5 ? -1 : 1) * s.xRange; }
   const e = {
     type,
     mesh,
-    pos: new THREE.Vector3(x, y, s.spawnZ),
+    pos: new THREE.Vector3(x, y, z),
     baseX: x,
     phase: Math.random() * Math.PI * 2,
     hp: s.hp,
@@ -132,7 +146,7 @@ export function spawnEnemy(type, opts = {}) {
     score: s.score,
   };
   if (type === 'diver' || type === 'kamikaze') {
-    const dx = G.px - x, dy = G.py - y, dz = G.pz - s.spawnZ;
+    const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
     const d = Math.hypot(dx, dy, dz) || 1;
     e.dir = new THREE.Vector3(dx / d, dy / d, dz / d);
   }
@@ -146,6 +160,15 @@ export function spawnEnemy(type, opts = {}) {
   mesh.position.copy(e.pos);
   scene.add(mesh);
   G.enemies.push(e);
+  // boss 登場：伴隨護衛雜兵（分散在 boss 兩側，與 boss 同深度）
+  if (type === 'boss') {
+    const guards = BOSS_GUARDS[G.level] || [];
+    guards.forEach((gt, i) => {
+      const gx = (i - (guards.length - 1) / 2) * 14; // 橫向分散
+      const g = spawnEnemy(gt, { x: gx, y: 6 + (i % 2) * 6, z: z - 10 });
+      g.isGuard = true;
+    });
+  }
   return e;
 }
 
@@ -163,7 +186,22 @@ export function killEnemy(e) {
   scene.remove(e.mesh);
   const i = G.enemies.indexOf(e);
   if (i >= 0) G.enemies.splice(i, 1);
+  // boss 死：清場剩餘護衛雜兵（避免殘留到下一波）
+  if (e.type === 'boss') clearGuards();
   return pts;
+}
+
+/** 清場所有護衛雜兵（boss 死時呼叫）。 */
+function clearGuards() {
+  for (let i = G.enemies.length - 1; i >= 0; i--) {
+    const e = G.enemies[i];
+    if (e.isGuard) {
+      spawnExplosion(e.pos.x, e.pos.y, e.pos.z, 0xff8844);
+      e.mesh.visible = false;
+      scene.remove(e.mesh);
+      G.enemies.splice(i, 1);
+    }
+  }
 }
 
 /** 重置（重開遊戲時清空）。 */

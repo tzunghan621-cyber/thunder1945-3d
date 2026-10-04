@@ -57,6 +57,7 @@ export const ENEMIES = {
     speed: 0.5,          // 朝 -z 推進速度（world units / frame）
     hitboxRadius: 1.0,
     spawnZ: 180,
+    spawnZSpread: 50,    // 生成深度隨機範圍（±，打破固定距離感）
     despawnZ: -40,
     xRange: 16,
   },
@@ -66,6 +67,7 @@ export const ENEMIES = {
     speed: 1.8,          // 衝鋒速度（直線飛，快但有預警可閃）
     hitboxRadius: 0.9,
     spawnZ: 200,
+    spawnZSpread: 60,
     despawnZ: -40,
     xRange: 16,
   },
@@ -75,6 +77,7 @@ export const ENEMIES = {
     speed: 0.7,
     hitboxRadius: 1.0,
     spawnZ: 180,
+    spawnZSpread: 50,
     despawnZ: -40,
     xRange: 10,
     weaveAmp: 10,
@@ -86,6 +89,7 @@ export const ENEMIES = {
     speed: 2.0,          // 橫掃速度（x 方向）
     hitboxRadius: 0.8,
     spawnZ: 160,
+    spawnZSpread: 40,
     despawnZ: -40,
     xRange: 24,
   },
@@ -95,6 +99,7 @@ export const ENEMIES = {
     speed: 3.0,          // 快速直線衝
     hitboxRadius: 0.7,
     spawnZ: 200,
+    spawnZSpread: 60,
     despawnZ: -40,
     xRange: 12,
   },
