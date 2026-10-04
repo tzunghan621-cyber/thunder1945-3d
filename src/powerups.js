@@ -9,12 +9,12 @@ import { POWERUP } from './config.js';
 import { scene } from './three-setup.js';
 import { player } from './player.js';
 
-// ---- 程序化幾何：發光球（各型別不同色）----
+// ---- 程序化幾何：發光菱形（octahedron，各型別不同色；跟球體子彈一眼分得出）----
 function buildPowerupMesh(type) {
   const s = POWERUP[type];
   const m = new THREE.Mesh(
-    new THREE.SphereGeometry(s.radius, 12, 10),
-    new THREE.MeshStandardMaterial({ color: s.color, emissive: s.color, emissiveIntensity: 0.6 }),
+    new THREE.OctahedronGeometry(s.radius * 1.4, 0),
+    new THREE.MeshStandardMaterial({ color: s.color, emissive: s.color, emissiveIntensity: 0.9 }),
   );
   return m;
 }
@@ -51,6 +51,9 @@ export function updatePowerups(dt) {
     }
     p.mesh.position.copy(p.pos);
     p.mesh.rotation.y += 0.05 * dt;
+    p.mesh.rotation.x += 0.03 * dt;
+    p._t = (p._t || 0) + dt;
+    p.mesh.scale.setScalar(1 + Math.sin(p._t * 0.15) * 0.15); // 脈動（跟球體子彈區分）
     if (p.pos.z < -20) { // 飄過玩家頭後消失
       p.mesh.visible = false;
       scene.remove(p.mesh);
