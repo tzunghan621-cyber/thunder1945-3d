@@ -8,7 +8,7 @@
 import { G } from './game.js';
 import { killBullet } from './bullets.js';
 import { killEnemy } from './enemies.js';
-import { spawnExplosion } from './particles.js';
+import { spawnExplosion, spawnHitSpark } from './particles.js';
 import { player } from './player.js';
 import { islands } from './three-setup.js';
 import { consumeShield, tryPickup } from './powerups.js';
@@ -46,9 +46,12 @@ export function checkCollisions() {
                         e.pos.x, e.pos.y, e.pos.z, rr)) {
         killBullet(b);
         e.hp -= 1;
+        G.hitCount++; // 命中計數（打擊回饋）
         if (e.hp <= 0) {
           spawnExplosion(e.pos.x, e.pos.y, e.pos.z, 0xff8844);
           killEnemy(e);
+        } else {
+          spawnHitSpark(e.pos.x, e.pos.y, e.pos.z); // 命中火花（未擊落）
         }
         break; // 這枚子彈已消耗
       }

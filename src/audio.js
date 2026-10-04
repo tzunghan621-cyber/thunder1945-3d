@@ -88,6 +88,17 @@ export function sfx(name) {
       });
       break;
     }
+    case 'impact': { // 命中（短促金屬敲擊，區別於爆炸）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(600, t);
+      o.frequency.exponentialRampToValueAtTime(200, t + 0.06);
+      env(g, t, 0.18, 0.07);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.08);
+      break;
+    }
   }
 }
 

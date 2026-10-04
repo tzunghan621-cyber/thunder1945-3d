@@ -52,6 +52,7 @@ async function init() {
   let clearTimer = 0; // levelclear 倒數
   let _prevKill = 0; // 擊落震動偵測
   let _prevLives = 3; // 受擊偵測
+  let _prevHit = 0; // 命中偵測（打擊回饋）
   let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
 
@@ -76,12 +77,19 @@ async function init() {
     updateEnemyBullets(dt);
     updatePowerups(dt);
     checkCollisions();
-    // 擊落震動（偵測 killCount 增量）
-    if (G.killCount > _prevKill) {
-      screenShake(2 + Math.min(G.killCount - _prevKill, 3));
+    // 命中/擊落回饋（偵測增量）
+    const dHit = G.hitCount - _prevHit;
+    const dKill = G.killCount - _prevKill;
+    if (dKill > 0) {
+      screenShake(2 + Math.min(dKill, 3));
       sfx('explosion');
     }
+    if (dHit > dKill) { // 有非擊落的命中 → 打擊回饋（火花已在 collisions 生成）
+      screenShake(1.5);
+      sfx('impact');
+    }
     _prevKill = G.killCount;
+    _prevHit = G.hitCount;
     // 受擊偵測（lives 減少）
     if (G.lives < _prevLives) sfx('hit');
     _prevLives = G.lives;

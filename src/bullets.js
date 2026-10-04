@@ -28,13 +28,25 @@ for (let i = 0; i < BULLET.maxCount; i++) {
 }
 let poolCursor = 0;
 
-// ---- 鎖定 reticle（被鎖敵機上的紅色菱形框，billboard 面向鏡頭）----
-const reticle = new THREE.Mesh(
-  new THREE.RingGeometry(1.6, 1.9, 4),
-  new THREE.MeshBasicMaterial({ color: 0xff4444, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }),
-);
+// ---- 鎖定 reticle（被鎖敵機上的紅色菱形框，billboard 面向鏡頭，脈動強化鎖定感）----
+const reticle = new THREE.Group();
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4444, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 4), ringMat);
+reticle.add(ring);
+// 中心點（瞄準感）
+const dot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), ringMat);
+reticle.add(dot);
+// 四角刻度（瞄準框感）
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+  const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.0), ringMat);
+  tick.position.set(Math.cos(a) * 2.6, Math.sin(a) * 2.6, 0);
+  tick.rotation.z = a - Math.PI / 2;
+  reticle.add(tick);
+}
 reticle.visible = false;
 scene.add(reticle);
+let _reticleT = 0; // 脈動時鐘
 
 /** 找鎖定目標：前方圓錐（±45°）+ 距離內最近敵機。無則 null。 */
 export function findLockTarget(skip) {
@@ -128,14 +140,19 @@ export function updateBullets(dt) {
     spawnTrail(b.pos.x - b.vel.x * 0.05, b.pos.y - b.vel.y * 0.05, b.pos.z - b.vel.z * 0.05, 0xff8833);
   }
 
-  // reticle：跟隨當前鎖定目標
+  // reticle：跟隨當前鎖定目標（脈動 + billboard 面向鏡頭，強化鎖定感）
   const lock = findLockTarget();
   if (lock) {
     reticle.visible = true;
     reticle.position.copy(lock.pos);
     reticle.lookAt(camera.position); // billboard 面向鏡頭
+    _reticleT += dt;
+    const pulse = 1 + Math.sin(_reticleT * 0.3) * 0.15; // 脈動
+    reticle.scale.setScalar(pulse);
+    ringMat.opacity = 0.7 + Math.sin(_reticleT * 0.3) * 0.25;
   } else {
     reticle.visible = false;
+    _reticleT = 0;
   }
 }
 

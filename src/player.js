@@ -54,11 +54,20 @@ export const player = {
   hitboxRadius: PLAYER.hitboxRadius,
 };
 
-/** 讀輸入並移動玩家機（x/y 平面，z 固定）。dt 為幀單位。 */
+// 慣性速度（飛機 banking 感：不會瞬間全速/急停）
+const _vel = { x: 0, y: 0 };
+
+/** 讀輸入並移動玩家機（x/y 平面，z 固定）。dt 為幀單位。
+ *  慣性：速度朝「輸入方向×最大速度」lerp，模擬飛機加速/減速/ banking。 */
 export function updatePlayer(dt) {
   const mv = getMoveVector();
-  player.pos.x += mv.x * G.pSpeed * dt;
-  player.pos.y += mv.y * G.pSpeed * dt;
+  const tx = mv.x * PLAYER.speed;
+  const ty = mv.y * PLAYER.speed;
+  const k = 1 - Math.pow(1 - PLAYER.inertia, dt); // 幀率無關的 lerp 係數
+  _vel.x += (tx - _vel.x) * k;
+  _vel.y += (ty - _vel.y) * k;
+  player.pos.x += _vel.x * dt;
+  player.pos.y += _vel.y * dt;
   player.pos.x = Math.max(PLAYER.bounds.xMin, Math.min(PLAYER.bounds.xMax, player.pos.x));
   player.pos.y = Math.max(PLAYER.bounds.yMin, Math.min(PLAYER.bounds.yMax, player.pos.y));
   player.pos.z = PLAYER.z; // 鎖 z
@@ -66,8 +75,10 @@ export function updatePlayer(dt) {
   // 同步回 G（供 HUD / 碰撞 / 子彈使用）
   G.px = player.pos.x; G.py = player.pos.y; G.pz = player.pos.z;
 
-  // 視覺模型跟隨
+  // 視覺模型跟隨 + banking（移動時機身傾斜，飛機感）
   playerModel.group.position.copy(player.pos);
+  playerModel.group.rotation.z = -_vel.x * 0.35; // 左移右傾
+  playerModel.group.rotation.x = _vel.y * 0.25;  // 上升機頭微抬
 }
 
 // ---- 射擊（飛彈式：手動發射 + 冷卻 + 多發時間差隊列）----
@@ -113,6 +124,8 @@ export function updatePlayerTimers(dt) {
 /** 重開時重置玩家視覺 + 發射隊列（main.js 呼叫）。 */
 export function resetPlayer() {
   playerModel.group.visible = true;
+  playerModel.group.rotation.set(0, 0, 0);
+  _vel.x = 0; _vel.y = 0;
   _volley.left = 0;
   _volley.timer = 0;
 }

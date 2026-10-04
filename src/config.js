@@ -6,7 +6,8 @@
 
 // 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
 export const PLAYER = {
-  speed: 1.4,          // 移動速度（world units / frame；2.2 太靈敏，1.4 約 0.6s 橫穿全場）
+  speed: 1.1,          // 最大移動速度（world units / frame；飛機沉重感，比 1.4 慢）
+  inertia: 0.12,       // 慣性（速度朝目標 lerp 係數，越大越靈敏；0.12 ≈ 0.3s 達到全速，飛機 banking 感）
   bounds: { xMin: -30, xMax: 30, yMin: 0.5, yMax: 18 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
   hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
@@ -19,9 +20,9 @@ export const PLAYER = {
 
 // 導引射擊：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
 export const HOMING = {
-  turnRate: 0.65,      // 導引轉向率（每幀 lerp 係數，越大越急）
-  lockConeCos: 0.707,  // 鎖定圓錐 ±45°（cos45°；dot(forward, dir) 需大於此值）
-  lockRange: 120,      // 最大鎖定距離
+  turnRate: 0.78,      // 導引轉向率（每幀 lerp 係數，越大越跟手；0.78 鎖定感強）
+  lockConeCos: 0.574,  // 鎖定圓錐 ±55°（cos55°；比 ±45° 寬，更容易鎖到）
+  lockRange: 140,      // 最大鎖定距離（拉遠配合敵機遠距生成）
 };
 
 // 鏡頭（chase cam：機後向前視角）。
@@ -29,9 +30,9 @@ export const CAMERA = {
   fov: 70,
   near: 0.1,
   far: 500,
-  offset: { x: 0, y: 6.5, z: -16 }, // 相對玩家機的鏡頭偏移（機尾後上方；-z = 機尾側）
-  lookAhead: 6,                    // 鏡頭看向玩家機前方（+z）多遠
-  lerp: 0.4,                       // 跟隨阻尼（0-1，越大越緊；0.4 時全速落後≈3.3 單位，機體不出畫面）
+  offset: { x: 0, y: 7.5, z: -20 }, // 相對玩家機的鏡頭偏移（機尾後上方；拉遠增深度感）
+  lookAhead: 8,                    // 鏡頭看向玩家機前方（+z）多遠
+  lerp: 0.4,                       // 跟隨阻尼（0-1，越大越緊）
 };
 
 // 世界 / 環境（M5 細化）。
@@ -55,7 +56,7 @@ export const ENEMIES = {
     score: 100,
     speed: 0.5,          // 朝 -z 推進速度（world units / frame）
     hitboxRadius: 1.0,
-    spawnZ: 140,
+    spawnZ: 180,
     despawnZ: -40,
     xRange: 16,
   },
@@ -64,7 +65,7 @@ export const ENEMIES = {
     score: 200,
     speed: 1.8,          // 衝鋒速度（直線飛，快但有預警可閃）
     hitboxRadius: 0.9,
-    spawnZ: 140,
+    spawnZ: 200,
     despawnZ: -40,
     xRange: 16,
   },
@@ -73,7 +74,7 @@ export const ENEMIES = {
     score: 150,
     speed: 0.7,
     hitboxRadius: 1.0,
-    spawnZ: 140,
+    spawnZ: 180,
     despawnZ: -40,
     xRange: 10,
     weaveAmp: 10,
@@ -84,7 +85,7 @@ export const ENEMIES = {
     score: 80,
     speed: 2.0,          // 橫掃速度（x 方向）
     hitboxRadius: 0.8,
-    spawnZ: 120,
+    spawnZ: 160,
     despawnZ: -40,
     xRange: 24,
   },
@@ -93,7 +94,7 @@ export const ENEMIES = {
     score: 120,
     speed: 3.0,          // 快速直線衝
     hitboxRadius: 0.7,
-    spawnZ: 160,
+    spawnZ: 200,
     despawnZ: -40,
     xRange: 12,
   },
@@ -102,7 +103,7 @@ export const ENEMIES = {
     score: 2000,
     speed: 0.3,
     hitboxRadius: 3.0,
-    spawnZ: 100,
+    spawnZ: 160,
     despawnZ: -999,      // boss 不 despawn
     xRange: 0,
     fireInterval: 45,    // 每 45 幀（0.75s）發一發

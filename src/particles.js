@@ -34,6 +34,22 @@ export function spawnExplosion(x, y, z, color) {
   }
 }
 
+/** 命中火花（子彈打中敵機但未擊落）：少量、短命、亮色。 */
+export function spawnHitSpark(x, y, z, color = 0xffdd66) {
+  for (let n = 0; n < 5; n++) {
+    const p = pool[cursor];
+    cursor = (cursor + 1) % MAX;
+    p.pos.set(x, y, z);
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.2 + Math.random() * 0.5;
+    p.vel.set(Math.cos(a) * sp, Math.sin(a) * sp, (Math.random() - 0.5) * sp);
+    p.life = p.maxLife = 8 + Math.random() * 6;
+    p.mesh.position.copy(p.pos);
+    p.mesh.material.color.setHex(color);
+    p.mesh.visible = true;
+  }
+}
+
 /** 更新粒子。dt 為幀單位。 */
 export function updateParticles(dt) {
   for (const p of pool) {
