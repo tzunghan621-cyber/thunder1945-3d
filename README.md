@@ -29,7 +29,7 @@ M5 環境細化 + 音效（2026-10-04）：environment.js（海面波浪 vertex 
 M5.5 改名 + 體驗細化（2026-10-04）：改名 Storm Strike（風暴突擊）（瀏覽器標題/選單主標/WebGL fallback/STORAGE_KEY）；音樂跟隨暫停（pauseAudio/resumeAudio 凍結 AudioContext）；切關大字 banner（showLevelBanner，顯示 LEVEL N + 關卡名稱 2s）+ 過關/GameOver 顯示關卡名稱（LEVEL_NAMES 表）。
 M6.5 手感調整（2026-10-04）：①距離感——鏡頭拉遠（offset z-16→-20/y6.5→7.5、lookAhead 6→8）+ 敵機生成距離拉遠（strafe/weaver 180、diver/kamikaze 200、sweeper 160、boss 160）增預警；②移動——玩家加慣性（inertia 0.12，速度朝目標 lerp，飛機 banking 感）+ 降速 1.4→1.1 + 機身 banking 傾斜；③打擊回饋+鎖定——命中火花 spawnHitSpark + impact 音效 + 輕微震動（hitCount 增量偵測）、reticle 加大+脈動+中心點+四角刻度、導引更跟手（turnRate 0.65→0.78、鎖定圓錐 ±45→±55°、lockRange 120→140）。
 M6.6 距離隨機 + boss 護衛（2026-10-04）：①敵機生成深度隨機化（ENEMIES.spawnZSpread ±40~60，打破「都同一距離出現」的固定感；diver/kamikaze 朝玩家方向改用實際生成 z）；②boss 伴隨護衛雜兵（BOSS_GUARDS 表：L1 2 架→L6 5 架，boss 登場時分散在兩側同深度生成，boss 死時 clearGuards 清場剩餘護衛）。
-M6.7 飛彈拖線 + 敵機姿態（2026-10-04）：①飛彈拖尾改「拖線」（bullets.js 每發配一條 THREE.Line，記錄 6 點歷史軌跡、頭亮尾暗漸淡 vertexColors，取代原點狀拖尾；移除 particles.js 的 spawnTrail/updateTrails 點狀拖尾池）；②敵機姿態（banking：橫向速度→機身傾斜 rot.z=-dx*0.5；pitch：垂直速度→機頭俯仰 rot.x=dy*0.3；diver/kamikaze 衝鋒額外機頭朝下 +0.35）。
+M6.7 飛彈拖線 + 敵機姿態（2026-10-04）：①飛彈拖尾改「拖尾帶」（bullets.js 每發配一條 ribbon Mesh：一串面向鏡頭的梯形、頭寬尾窄、頭亮尾暗漸淡 vertexColors、fog:false 不被霧淡化；取代原 1px THREE.Line——WebGL lineWidth 多數平台被忽略、永遠 1px，手機解析度下看不見；移除 particles.js 的 spawnTrail/updateTrails 點狀拖尾池）；②敵機姿態（banking：橫向速度→機身傾斜 rot.z=-dx*0.5；pitch：垂直速度→機頭俯仰 rot.x=dy*0.3；diver/kamikaze 衝鋒額外機頭朝下 +0.35）。
 M7 GLTF 模型替換（可選）。
 
 ## 架構原則

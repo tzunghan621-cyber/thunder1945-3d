@@ -130,5 +130,5 @@ Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效�
 - **M6+**：6 關 boss 各異模式 + 擴大活動範圍 ✅（2026-10-03，BOSS_MODES 表：血量 50→200、移動 sine/figure8/circle、發子彈 single/spread/burst/ring；玩家 bounds x±30/y0.5-18）
 - **M6.5**：手感調整 ✅（2026-10-04，①距離感：鏡頭拉遠 + 敵機遠距生成；②移動：玩家慣性 + 降速 + banking 傾斜；③打擊回饋+鎖定：命中火花/impact 音效/輕震動 + reticle 脈動加大 + 導引更跟手）
 - **M6.6**：距離隨機 + boss 護衛 ✅（2026-10-04，①敵機生成深度隨機化 spawnZSpread ±40~60；②boss 伴隨護衛雜兵 BOSS_GUARDS 表 L1 2 架→L6 5 架、boss 死時 clearGuards 清場）
-- **M6.7**：飛彈拖線 + 敵機姿態 ✅（2026-10-04，①飛彈拖尾改拖線（每發一條 Line、6 點歷史軌跡、頭亮尾暗漸淡，取代點狀拖尾）；②敵機 banking + pitch 姿態、diver/kamikaze 衝鋒機頭朝下）
+- **M6.7**：飛彈拖線 + 敵機姿態 ✅（2026-10-04，①飛彈拖尾改拖尾帶（每發一條 ribbon Mesh、面向鏡頭梯形、頭寬尾窄漸淡、fog:false，取代 1px Line——WebGL lineWidth 多數平台被忽略、手機看不見）；②敵機 banking + pitch 姿態、diver/kamikaze 衝鋒機頭朝下）
 - **M7**：GLTF 模型替換（可選，美化）
