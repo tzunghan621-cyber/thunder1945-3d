@@ -1,7 +1,8 @@
-# 雷電1945 3D (Thunder 1945 3D)
+# Storm Strike (風暴突擊)
 
-雷電1945 的 3D 進化版。二戰風格射擊，Three.js（WebGL）渲染，機後向前視角（chase cam）。
+二戰風格 3D 射擊遊戲。Three.js（WebGL）渲染，機後向前視角（chase cam）。
 純靜態 HTML5，Three.js + importmap（無 build、無框架），Vercel 靜態部署。
+由 2D 前作 `thunder1945` 演化而來，視覺/音效全面 3D 化。
 
 **前作**：`C:\Users\USER\ClaudeCode\thunder1945`（2D Canvas，已上線 Vercel）
 
@@ -25,6 +26,7 @@ M6+ 6 關 boss 各異模式 + 擴大活動範圍（2026-10-03）：BOSS_MODES �
 fix 擊落畫面靜止（2026-10-03）：main.js 漏 import screenShake 致每幀 ReferenceError 殺死 rAF；cdp harness 加 console 錯誤捕捉 + 禁用快取（--user-data-dir）。
 refactor 整理（2026-10-03）：修冷卻單位 bug（0.08→4.8 幀/級）、移除死代碼 setBossDefeatedCallback、ui 用 TOTAL_LEVELS。
 M5 環境細化 + 音效（2026-10-04）：environment.js（海面波浪 vertex displacement、天空穹頂漸層 shader、雲層、島嶼植被、6 關色調切換）、audio.js（WebAudio 純合成 SFX 發射/爆炸/受擊/道具 + 簡易 BGM 琶音，首次手勢解鎖 AudioContext）；移除地面格線。
+M5.5 改名 + 體驗細化（2026-10-04）：改名 Storm Strike（風暴突擊）（瀏覽器標題/選單主標/WebGL fallback/STORAGE_KEY）；音樂跟隨暫停（pauseAudio/resumeAudio 凍結 AudioContext）；切關大字 banner（showLevelBanner，顯示 LEVEL N + 關卡名稱 2s）+ 過關/GameOver 顯示關卡名稱（LEVEL_NAMES 表）。
 M7 GLTF 模型替換（可選）。
 
 ## 架構原則

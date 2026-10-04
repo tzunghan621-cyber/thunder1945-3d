@@ -3,11 +3,22 @@
 // ============================================================
 import { G, comboMult } from './game.js';
 import { getWave, getLevel, getWaveTotal, TOTAL_LEVELS } from './waves.js';
+import { LEVEL_NAMES } from './config.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
 const flashEl = document.getElementById('flash');
 const toastEl = document.getElementById('toast');
+
+// ---- 關卡 banner（切關時大字顯示 2s）----
+let _bannerT = 0;
+export function showLevelBanner(level) {
+  const name = LEVEL_NAMES[level - 1] || '';
+  toastEl.innerHTML = `<span style="font-size:34px;font-weight:bold">LEVEL ${level}</span><br><span style="font-size:22px">${name}</span>`;
+  toastEl.style.color = '#fff';
+  toastEl.style.opacity = '1';
+  _bannerT = 120; // 2s
+}
 
 // ---- 特效 ----
 let _shake = 0; // 屏幕震動強度（main.js draw 讀取，每幀衰減）
@@ -33,12 +44,19 @@ export function tickFlash(dt) {
 
 let _toastT = 0;
 export function showToast(text, color = '#fff') {
+  if (_bannerT > 0) return; // banner 顯示中不覆蓋
   toastEl.textContent = text;
   toastEl.style.color = color;
   toastEl.style.opacity = '1';
   _toastT = 60;
 }
 export function tickToast(dt) {
+  // banner 優先（切關大字），否則一般 toast
+  if (_bannerT > 0) {
+    _bannerT -= dt;
+    if (_bannerT <= 0) toastEl.style.opacity = '0';
+    return;
+  }
   if (_toastT > 0) {
     _toastT -= dt;
     if (_toastT <= 0) toastEl.style.opacity = '0';
@@ -54,16 +72,17 @@ export function updateUI() {
     `SCORE ${G.score}${combo}\nLV${getLevel()} WAVE ${getWave()}/${getWaveTotal()}  LIVES ${Math.max(0, G.lives)}  MISSILE ${cd}${pw}${sh}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = '雷電1945 3D<br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>';
+    menuEl.innerHTML = 'STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏發射導引飛彈</span>';
   } else if (G.state === 'levelclear') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `LEVEL ${getLevel()} CLEAR!<br><span style="font-size:14px">SCORE ${G.score}<br>觸控 / Enter 進入第 ${getLevel() + 1} 關</span>`;
+    const nextName = LEVEL_NAMES[getLevel()] || '';
+    menuEl.innerHTML = `LEVEL ${getLevel()} CLEAR!<br><span style="font-size:14px">SCORE ${G.score}<br>下一關：${getLevel() + 1} ${nextName}<br>觸控 / Enter 進入</span>`;
   } else if (G.state === 'victory') {
     menuEl.style.display = 'block';
     menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">${TOTAL_LEVELS} 關全破！<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
   } else if (G.state === 'gameover') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關）</span>`;
+    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）</span>`;
   } else if (G.paused) {
     menuEl.style.display = 'block';
     menuEl.innerHTML = 'PAUSED<br><span style="font-size:14px">按 P 繼續</span>';

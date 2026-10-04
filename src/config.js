@@ -372,8 +372,18 @@ export const BOSS_MODES = {
   6: { hp: 200, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6 },
 };
 
+// 關卡名稱（顯示用）。
+export const LEVEL_NAMES = [
+  'Pacific Patrol',
+  'Coral Sea',
+  'Midway',
+  'Guadalcanal',
+  'Leyte Gulf',
+  'Okinawa',
+];
+
 // 高紀錄 / 存檔 key。
-export const STORAGE_KEY = 'thunder1945_3d_highscore';
+export const STORAGE_KEY = 'stormstrike_highscore';
 
 // combo 計分：擊落 +1，window 內沒擊落/受擊歸零；倍率 1+floor(combo/5)，上限 maxMult
 export const COMBO = {

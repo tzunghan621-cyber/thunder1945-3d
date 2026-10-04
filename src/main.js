@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { CAMERA } from './config.js';
-import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake } from './ui.js';
+import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets } from './enemies.js';
@@ -26,7 +26,7 @@ function showWebGLFallback() {
   const el = document.getElementById('menu');
   if (el) {
     el.style.display = 'block';
-    el.innerHTML = '此裝置不支援 WebGL<br><span style="font-size:14px">雷電1945 3D 需要 WebGL 才能渲染 3D 場景<br>請改用支援 WebGL 的瀏覽器</span>';
+    el.innerHTML = '此裝置不支援 WebGL<br><span style="font-size:14px">Storm Strike（風暴突擊）需要 WebGL 才能渲染 3D 場景<br>請改用支援 WebGL 的瀏覽器</span>';
   }
 }
 
@@ -36,7 +36,7 @@ async function init() {
   const { renderer, scene, camera } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
   const { updateEnvironment, setEnvironmentLevel } = await import('./environment.js');
-  const { initAudio, sfx, stopMusic, startMusic } = await import('./audio.js');
+  const { initAudio, sfx, stopMusic, startMusic, pauseAudio, resumeAudio } = await import('./audio.js');
 
   // 預編譯所有 shader（爆炸/拖尾/道具等 material），避免「第一發擊落」時
   // 手機 GPU 首次編譯 shader 造成卡頓。
@@ -52,6 +52,8 @@ async function init() {
   let clearTimer = 0; // levelclear 倒數
   let _prevKill = 0; // 擊落震動偵測
   let _prevLives = 3; // 受擊偵測
+  let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
+  let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -109,6 +111,16 @@ async function init() {
     if (dtr > 3) dtr = 3;            // cap 3x 防 spiral of death
     if (dtr < 0) dtr = 0;
     G.dt = dtr;
+    // 暫停偵測：音樂跟隨暫停/恢復
+    if (G.paused !== _prevPaused) {
+      if (G.paused) pauseAudio(); else resumeAudio();
+      _prevPaused = G.paused;
+    }
+    // 切關偵測：大字 banner
+    if (G.state === 'playing' && G.level !== _prevLevel) {
+      showLevelBanner(G.level);
+      _prevLevel = G.level;
+    }
     update(dtr);
     draw();
   }
@@ -176,6 +188,7 @@ async function init() {
     resetPowerups();
     _prevLives = G.lives;
     setEnvironmentLevel(getLevel());
+    _prevLevel = 0; // 強制顯示本關 banner
   };
 
   // 推進下一關（levelclear 後 Enter/觸控/點擊）

@@ -128,3 +128,11 @@ export function stopMusic() {
   if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
   musicNodes = [];
 }
+
+// ---- 暫停/恢復（凍結整個 AudioContext：BGM + SFX 全停）----
+export function pauseAudio() {
+  if (ctx && ctx.state === 'running') ctx.suspend();
+}
+export function resumeAudio() {
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+}

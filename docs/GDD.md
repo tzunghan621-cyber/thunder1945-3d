@@ -1,12 +1,13 @@
-# GDD — 雷電1945 3D（Thunder 1945 3D）
+# GDD — Storm Strike（風暴突擊）
 
 > 版本 v0.1（M0 規劃階段，隨開發持續更新）
 > 前作：`C:\Users\USER\ClaudeCode\thunder1945`（2D Canvas，已上線 Vercel）
 
 ## 定位
 
-雷電1945 的 3D 進化版。二戰風格射擊，但機體/地形/特效改為 3D。
-核心體驗沿用前作：**駕駛盟軍戰機擊退一波波敵機，擊落關卡 Boss**。
+Storm Strike（風暴突擊）。二戰風格 3D 射擊，機體/地形/特效全 3D。
+核心體驗：**駕駛戰機擊退一波波敵機，擊落關卡 Boss**（6 關太平洋戰役）。
+> 由 2D 前作 `thunder1945` 演化而來，玩法架構沿用，視覺/音效全面 3D 化。
 
 ## 與 2D 前作的關鍵差異
 
@@ -124,6 +125,7 @@
   - **M4b**：道具掉落 ✅（2026-10-02，powerups.js 新模組；擊落 25% 掉 1 個、飄向玩家、碰到拾取；power 火力升級(多發時間差+多目標散射1/2/3/4發+冷卻-0.08s/級上限3)/shield 護盾(擋一次撞擊)/cooldown 冷卻減半10s；HUD PW/SHIELD）
   - **M4c**：特效 ✅（2026-10-02，屏幕震動 screenShake+getShake、受擊閃白 hitFlash、擊落震動、道具拾取提示 showToast；index.html 加 #flash/#toast 層）
 - **M5**：環境（海/天/島）+ 音效 ✅（2026-10-04，environment.js：海面波浪 vertex displacement、天空穹頂漸層 shader、雲層、島嶼植被、6 關色調切換；audio.js：WebAudio 純合成 SFX 發射/爆炸/受擊/道具 + 簡易 BGM 琶音，首次手勢解鎖 AudioContext；移除地面格線）
+- **M5.5**：改名 + 體驗細化 ✅（2026-10-04，改名 Storm Strike（風暴突擊）；音樂跟隨暫停 pauseAudio/resumeAudio；切關大字 banner 顯示 LEVEL N + 關卡名稱；LEVEL_NAMES 表）
 - **M6**：6 關完整 + 接關 ✅（2026-10-03，config WAVE.level1-6 逐關加難、waves.js 多關推進、boss 死→LEVEL CLEAR→下一關、第 6 關 boss 死→ALL CLEAR 勝利畫面；gameover 接關：保留分數/火力/護盾、從死掉那關重開；victory 重開：全新第 1 關；HUD LV+WAVE/總波數）
 - **M6+**：6 關 boss 各異模式 + 擴大活動範圍 ✅（2026-10-03，BOSS_MODES 表：血量 50→200、移動 sine/figure8/circle、發子彈 single/spread/burst/ring；玩家 bounds x±30/y0.5-18）
 - **M7**：GLTF 模型替換（可選，美化）
