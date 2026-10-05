@@ -357,6 +357,7 @@ function fireEnemyMissile(x, y, z) {
     pos: new THREE.Vector3(x, y, z),
     vel: new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed),
     life: ENEMY_MISSILE.lifetime,
+    homing: ENEMY_MISSILE.homing, // 導引窗口（2s 後直線飛）
     radius: ENEMY_MISSILE.radius,
   };
   mesh.visible = true;
@@ -368,11 +369,15 @@ function fireEnemyMissile(x, y, z) {
 export function updateEnemyMissiles(dt) {
   for (let i = G.enemyMissiles.length - 1; i >= 0; i--) {
     const b = G.enemyMissiles[i];
-    // 導引：vel 朝玩家方向轉向（turnRate）
-    const dx = G.px - b.pos.x, dy = G.py - b.pos.y, dz = G.pz - b.pos.z;
-    const d = Math.hypot(dx, dy, dz) || 1;
-    const target = new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed);
-    b.vel.lerp(target, ENEMY_MISSILE.turnRate * dt);
+    // 導引窗口倒數（homing 幀內導引；過期後直線飛，防繞圈追殺閃不過）
+    b.homing = (b.homing ?? ENEMY_MISSILE.homing) - dt;
+    if (b.homing > 0) {
+      // 導引：vel 朝玩家方向轉向（turnRate）
+      const dx = G.px - b.pos.x, dy = G.py - b.pos.y, dz = G.pz - b.pos.z;
+      const d = Math.hypot(dx, dy, dz) || 1;
+      const target = new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed);
+      b.vel.lerp(target, ENEMY_MISSILE.turnRate * dt);
+    }
     b.pos.addScaledVector(b.vel, dt);
     b.life -= dt;
     if (b.life <= 0 || b.pos.z < -20) {

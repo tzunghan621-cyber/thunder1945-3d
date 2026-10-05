@@ -173,6 +173,7 @@ export const ENEMY_MISSILE = {
   maxCount: 12,
   speed: 1.6,            // 比玩家慢（可閃）
   turnRate: 0.08,        // 導引轉向率
+  homing: 120,           // 導引窗口（幀，2s；之後直線飛，防繞圈追殺閃不過）
   lifetime: 300,         // 5s
   radius: 0.5,
 };
