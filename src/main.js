@@ -3,8 +3,8 @@
 //  dt 正規化到 60fps 幀單位，cap 3x 防 spiral of death。
 // ============================================================
 import * as THREE from 'three';
-import { G } from './game.js';
-import { CAMERA, BOSS_NAMES } from './config.js';
+import { G, safeSetStorage } from './game.js';
+import { CAMERA, BOSS_NAMES, STORAGE_KEY } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
@@ -57,6 +57,15 @@ async function init() {
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
   let _prevEnrage = 0; // boss 狂暴偵測（警報/震動/紅邊）
   let _prevBoss = 0; // boss 登場偵測（名字 banner）
+  let _prevState = G.state; // 狀態切換偵測（高紀錄存檔）
+
+  /** 高紀錄存檔（gameover/victory 時寫入 localStorage）。 */
+  function saveHighScore() {
+    if (G.score > G.highScore) {
+      G.highScore = G.score;
+      safeSetStorage(STORAGE_KEY, String(G.highScore));
+    }
+  }
 
   function update(dt) {
     if (G.state === 'levelclear') {
@@ -144,6 +153,11 @@ async function init() {
     if (G.state === 'playing' && G.level !== _prevLevel) {
       showLevelBanner(G.level);
       _prevLevel = G.level;
+    }
+    // 狀態切換偵測：進入 gameover/victory → 存高紀錄
+    if (G.state !== _prevState) {
+      if (G.state === 'gameover' || G.state === 'victory') saveHighScore();
+      _prevState = G.state;
     }
     update(dtr);
     draw();

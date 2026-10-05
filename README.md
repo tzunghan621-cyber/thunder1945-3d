@@ -35,6 +35,7 @@ M6.9 劇情落地（2026-10-05）：現代空軍/近未來背景進程式——�
 M7 近未來敵機 4 型（2026-10-05）：drone（小型無人機，V 字編隊群生成、1 發死）、missile（飛彈戰機，發導引飛彈朝玩家追蹤）、gunship（炮艇，大體高血量、spread 重彈）、turret（防空炮台，固定位置瞄準玩家發射）。程序化幾何各異（drone 四旋翼 / missile 修長噴射 / gunship 重型機 / turret 圓柱底座+砲管）。已排進 6 關 WAVE（依關卡主題：L1-2 外海/風暴 drone/missile、L3-4 港口/城市 gunship/turret、L5-6 要塞全型混戰）。
 M7.5 boss 獨立模組 + 6 關各異模型（2026-10-05）：boss 幾何/行為從 enemies.js 抽出到 `bosses.js`——6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動。
 M7.5+ boss review 修正（2026-10-05）：①材質污染 bug（6 關 boss 共享材質、狂暴染色跨 boss 持久化）→ 每 boss 獨立 clone 材質；②高關 boss 鑽海面 → y clamp ≥3；③船/門/球 banking 不自然 → boss 排除 banking；④hitbox 貼幾何（航母/要塞門 r=7）；⑤ring 彈固定 -z 離散 → 繞 y 軸朝玩家環射；⑥血條高度依 boss 頂端（BOSS_BAR_Y）。
+M9 可玩性 review 修正（2026-10-05）：①高紀錄不存檔（safeSetStorage 定義了但從沒呼叫）→ gameover/victory 時寫入 localStorage；②敵機子彈 tunneling（boss 子彈 4~6 單位/幀、碰撞帶 ~0.9，端點判定跳過 → 子彈穿過玩家不命中）→ 改 swept 碰撞（segHitsSphere，跟玩家子彈/敵方飛彈一致）。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 

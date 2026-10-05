@@ -72,15 +72,14 @@ export function checkCollisions() {
     }
   }
 
-  // ---- 敵機子彈 vs 玩家（無敵期跳過）----
+  // ---- 敵機子彈 vs 玩家（swept：boss 子彈 4~6 單位/幀、碰撞帶 ~0.9，端點判定會跳過）----
   if (G.pInvincible > 0) return;
   for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
     const b = G.enemyBullets[i];
-    const dx = player.pos.x - b.pos.x;
-    const dy = player.pos.y - b.pos.y;
-    const dz = player.pos.z - b.pos.z;
+    const px = b.pos.x - b.vel.x, py = b.pos.y - b.vel.y, pz = b.pos.z - b.vel.z; // 上一幀
     const rr = player.hitboxRadius + b.radius;
-    if (dx * dx + dy * dy + dz * dz < rr * rr) {
+    if (segHitsSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
+                      player.pos.x, player.pos.y, player.pos.z, rr)) {
       b.mesh.visible = false;
       G.enemyBullets.splice(i, 1);
       playerHit();
