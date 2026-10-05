@@ -107,7 +107,7 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 | `game.js` | ✅ | 共享狀態 G + storage helper |
 | `waves.js` | ✅ | 波次排程（讀 WAVE.levelN 腳本逐波生成、波間歇、多關推進、關卡完成回呼） |
 | `powerups.js` | ✅ | 道具（擊落掉落、飄向玩家、拾取：power/shield/cooldown） |
-| `environment.js` | ✅ | 環境：海面波浪（振幅依關卡）、天空穹頂、雲、島嶼植被、各關色調 + 道具池（L1 浮標 / L2 風暴雨+閃電+大浪 / L3 港口礁石+燈塔+起重機+防波堤；L4-6 待補）（M5/M8.5） |
+| `environment.js` | ✅ | 環境：海面波浪（振幅依關卡）、天空穹頂、雲、島嶼植被、各關色調 + 道具池（L1 浮標 / L2 風暴雨+閃電+大浪 / L3 港口礁石+燈塔+起重機+防波堤 / L4 城市高樓+窗燈+天線 / L5 要塞結構+尖塔 / L6 深空懸浮環+核心球）（M5/M8.5） |
 | `audio.js` | ✅ | WebAudio SFX（發射/爆炸/受擊/道具）+ 簡易 BGM（M5，純合成無外部音檔） |
 | `state.js` | 規劃 | 完整狀態機 + 存檔（M3+） |
 
@@ -140,5 +140,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M7**：近未來敵機 4 型 ✅（2026-10-05，drone V 字編隊 / missile 導引飛彈 / gunship spread 重彈 / turret 固定瞄準；程序化幾何各異；已排進 6 關 WAVE 依關卡主題配置）
 - **M7.5**：boss 獨立模組 + 6 關各異模型 ✅（2026-10-05，boss 幾何/行為從 enemies.js 抽出到 `bosses.js`：6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動）
 - **M7.5+**：boss review 修正 ✅（2026-10-05，①材質污染 bug：6 關 boss 共享材質、狂暴染色跨 boss 持久化 → 每 boss 獨立 clone 材質；②高關 boss 鑽海面 → y clamp ≥3；③船/門/球 banking 不自然 → boss 排除 banking；④hitbox 貼幾何（航母/要塞門 r=7）；⑤ring 彈固定 -z 離散 → 繞 y 軸朝玩家環射；⑥血條高度依 boss 頂端（BOSS_BAR_Y））
-- **M8.5**：場景 6 關視覺差異化（L1-3）✅（2026-10-05，environment.js 加道具池 prop pool：L1 外海航浮標（上下浮動）/ L2 風暴（80 雨絲+閃電方向光+大浪振幅×2.2+灰雲+無島嶼）/ L3 港口（礁石+燈塔+起重機+防波堤，無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；buildPropMesh 抽象層可換 GLTF（M8）；L4-6 城市/要塞道具待補）
+- **M8.5**：場景 6 關視覺差異化 ✅（2026-10-05，environment.js 加道具池 prop pool：L1 外海航浮標（上下浮動）/ L2 風暴（80 雨絲+閃電方向光+大浪振幅×2.2+灰雲+無島嶼）/ L3 港口（礁石+燈塔+起重機+防波堤，無島嶼）/ L4 城市深處（黃昏：18 高樓+窗燈+6 天線塔）/ L5 天穹外環（暗要塞：8 要塞結構+6 尖塔）/ L6 天穹核心（深空：4 懸浮環+發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；buildPropMesh 抽象層可換 GLTF（M8））
 - **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

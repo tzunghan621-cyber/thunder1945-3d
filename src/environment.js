@@ -12,9 +12,9 @@ const LEVEL_THEMES = [
   { sky: 0x87ceeb, sea: 0x1a4a6e, fog: 0x87ceeb, fogNear: 80, fogFar: 300, cloud: 0xffffff, cloudOp: 0.4, wave: 1.0 }, // L1 外海巡邏（明亮）
   { sky: 0x39485a, sea: 0x0a2030, fog: 0x44505e, fogNear: 60, fogFar: 240, cloud: 0x556070, cloudOp: 0.7, wave: 2.2 }, // L2 風暴走廊（陰暗、大浪）
   { sky: 0x5a8aa8, sea: 0x0e3050, fog: 0x5a8aa8, fogNear: 60, fogFar: 250, cloud: 0xdde8ee, cloudOp: 0.5, wave: 1.4 }, // L3 港口接舷（灰藍）
-  { sky: 0x3a7090, sea: 0x0a2540, fog: 0x3a7090, fogNear: 50, fogFar: 220, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L4 城市深處
-  { sky: 0x2a5070, sea: 0x081e35, fog: 0x2a5070, fogNear: 45, fogFar: 200, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L5 天穹外環
-  { sky: 0x1a3050, sea: 0x051525, fog: 0x1a3050, fogNear: 40, fogFar: 180, cloud: 0xffffff, cloudOp: 0.4, wave: 1.2 }, // L6 天穹核心
+  { sky: 0x3a4a6a, sea: 0x0a2038, fog: 0x3a4a6a, fogNear: 50, fogFar: 220, cloud: 0x8899aa, cloudOp: 0.45, wave: 1.2 }, // L4 城市深處（黃昏）
+  { sky: 0x22304a, sea: 0x071828, fog: 0x22304a, fogNear: 45, fogFar: 200, cloud: 0x556070, cloudOp: 0.5, wave: 1.2 }, // L5 天穹外環（暗要塞）
+  { sky: 0x0a1020, sea: 0x03080f, fog: 0x0a1020, fogNear: 40, fogFar: 180, cloud: 0x334455, cloudOp: 0.5, wave: 1.0 }, // L6 天穹核心（深空）
 ];
 
 // ---- 各關道具（prop pool）：{ type, count } ----
@@ -23,7 +23,9 @@ const LEVEL_PROPS = [
   [ ],                            // L2 風暴：雨+閃電（獨立池，不進 pool）
   [ { type: 'rock', count: 8 }, { type: 'lighthouse', count: 2 },
     { type: 'crane', count: 4 }, { type: 'break', count: 5 } ], // L3 港口
-  [ ], [ ], [ ],                  // L4-6：待補（城市/要塞）
+  [ { type: 'building', count: 18 }, { type: 'antenna', count: 6 } ], // L4 城市
+  [ { type: 'fort', count: 8 }, { type: 'spire', count: 6 } ],       // L5 天穹外環
+  [ { type: 'ring', count: 4 }, { type: 'core', count: 1 } ],        // L6 天穹核心
 ];
 
 // ---- 天空穹頂（大球體 + 漸層 shader）----
@@ -109,6 +111,12 @@ for (let i = 0; i < 8; i++) {
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.9 });
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6a6a72, roughness: 0.8 });
 const craneMat = new THREE.MeshStandardMaterial({ color: 0x886633, roughness: 0.7, metalness: 0.3 });
+const bldgMat = new THREE.MeshStandardMaterial({ color: 0x2a3444, roughness: 0.7, metalness: 0.3 }); // 城市建築
+const winMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 }); // 窗燈
+const fortMat = new THREE.MeshStandardMaterial({ color: 0x3a4a5a, roughness: 0.6, metalness: 0.4 }); // 要塞結構
+const spireMat = new THREE.MeshStandardMaterial({ color: 0x556677, roughness: 0.5, metalness: 0.5 });
+const ringMat = new THREE.MeshStandardMaterial({ color: 0x667788, roughness: 0.4, metalness: 0.6 });
+const coreMat = new THREE.MeshBasicMaterial({ color: 0xff4422 }); // 核心發光
 
 /** 建道具幾何（換 GLTF 只改此處，M8）。 */
 function buildPropMesh(type) {
@@ -159,6 +167,69 @@ function buildPropMesh(type) {
       b.scale.y = 0.7;
       g.add(b);
     }
+  } else if (type === 'building') {
+    // 城市建築：高樓 + 窗燈
+    const h = 8 + Math.random() * 14;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4 + Math.random() * 3, h, 4 + Math.random() * 3), bldgMat);
+    body.position.y = h / 2;
+    g.add(body);
+    // 窗燈（發光小面片，幾層）
+    const floors = Math.floor(h / 3);
+    for (let f = 1; f < floors; f++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(4.2 + Math.random() * 3, 0.4, 0.1), winMat);
+      win.position.set(0, f * 3, (4.2 + Math.random() * 3) / 2);
+      g.add(win);
+    }
+  } else if (type === 'antenna') {
+    // 天線塔：細柱 + 頂端燈
+    const h = 14 + Math.random() * 8;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, h, 6), spireMat);
+    mast.position.y = h / 2;
+    g.add(mast);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), coreMat);
+    tip.position.y = h;
+    g.add(tip);
+  } else if (type === 'fort') {
+    // 要塞結構：八角台 + 砲塔
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 3, 8), fortMat);
+    base.position.y = 1.5;
+    g.add(base);
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2, 2, 8), fortMat);
+    turret.position.y = 4;
+    g.add(turret);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 4, 6), spireMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 4.5, -2);
+    g.add(barrel);
+  } else if (type === 'spire') {
+    // 天穹尖塔：細長高塔 + 頂端發光
+    const h = 16 + Math.random() * 10;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, h, 6), spireMat);
+    shaft.position.y = h / 2;
+    g.add(shaft);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), coreMat);
+    orb.position.y = h;
+    g.add(orb);
+  } else if (type === 'ring') {
+    // 天穹環：大型懸浮環（朝玩家面）
+    const r = new THREE.Mesh(new THREE.TorusGeometry(10, 0.8, 8, 24), ringMat);
+    r.position.y = 12;
+    g.add(r);
+    // 環上節點
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const n = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), coreMat);
+      n.position.set(Math.cos(a) * 10, 12 + Math.sin(a) * 10, 0);
+      g.add(n);
+    }
+  } else if (type === 'core') {
+    // 天穹核心：發光球 + 外環
+    const c = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), coreMat);
+    c.position.y = 14;
+    g.add(c);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(8, 0.5, 8, 24), ringMat);
+    r.position.y = 14;
+    g.add(r);
   }
   return g;
 }
@@ -221,8 +292,8 @@ export function setEnvironmentLevel(level) {
   }
   // 波浪振幅
   waveAmp = theme.wave;
-  // 島嶼：L1/L4-6 顯示（L2 風暴、L3 港口不顯示）
-  const showIslands = level === 1 || level >= 4;
+  // 島嶼：L1/L4/L5 顯示（L2 風暴、L3 港口、L6 深空不顯示）
+  const showIslands = level === 1 || level === 4 || level === 5;
   for (const isl of islands) {
     isl.visible = showIslands;
     if (isl.userData.veg) isl.userData.veg.visible = showIslands;
