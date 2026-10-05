@@ -56,6 +56,8 @@ export const player = {
 
 // 慣性速度（飛機 banking 感：不會瞬間全速/急停）
 const _vel = { x: 0, y: 0 };
+// 擊退位移（受擊時朝離開擊點方向推、快速衰減；獨立於 _vel，避免被慣性放大漂移）
+const _knock = { x: 0, y: 0 };
 
 /** 讀輸入並移動玩家機（x/y 平面，z 固定）。dt 為幀單位。
  *  慣性：速度朝「輸入方向×最大速度」lerp，模擬飛機加速/減速/ banking。 */
@@ -66,8 +68,11 @@ export function updatePlayer(dt) {
   const k = 1 - Math.pow(1 - PLAYER.inertia, dt); // 幀率無關的 lerp 係數
   _vel.x += (tx - _vel.x) * k;
   _vel.y += (ty - _vel.y) * k;
-  player.pos.x += _vel.x * dt;
-  player.pos.y += _vel.y * dt;
+  player.pos.x += _vel.x * dt + _knock.x * dt;
+  player.pos.y += _vel.y * dt + _knock.y * dt;
+  // 擊退快速衰減（~0.3s 消失）
+  const kd = Math.pow(0.85, dt);
+  _knock.x *= kd; _knock.y *= kd;
   player.pos.x = Math.max(PLAYER.bounds.xMin, Math.min(PLAYER.bounds.xMax, player.pos.x));
   player.pos.y = Math.max(PLAYER.bounds.yMin, Math.min(PLAYER.bounds.yMax, player.pos.y));
   player.pos.z = PLAYER.z; // 鎖 z
@@ -103,6 +108,13 @@ export function tryFireMissile() {
 export function updatePlayerTimers(dt) {
   if (G.pShootTimer > 0) G.pShootTimer -= dt;
   if (G.cooldownBuff > 0) G.cooldownBuff -= dt;
+  // 受擊紅閃（機身材質疊紅，衰減回原色）
+  if (_hitFlash > 0) {
+    _hitFlash -= dt;
+    const t = Math.max(0, _hitFlash / 12);
+    for (const { mat, orig } of _bodyMats) mat.color.copy(orig).lerp(_hitRed, t * 0.8);
+    if (_hitFlash <= 0) for (const { mat, orig } of _bodyMats) mat.color.copy(orig);
+  }
   // 發射隊列：時間差逐發（x 偏移左右分佈）
   if (_volley.left > 0) {
     _volley.timer -= dt;
@@ -121,11 +133,29 @@ export function updatePlayerTimers(dt) {
   }
 }
 
+// ---- 受擊回饋：機身紅閃 + 擊退（collisions.js 呼叫）----
+let _hitFlash = 0;
+const _hitRed = new THREE.Color(0xff3322);
+const _bodyMats = [];
+playerModel.group.traverse(o => { if (o.isMesh) _bodyMats.push({ mat: o.material, orig: o.material.color.clone() }); });
+
+/** 受擊：朝離開擊點方向擊退（x/y 平面）+ 機身紅閃。 */
+export function playerHitFeedback(sx, sy) {
+  const dx = player.pos.x - sx, dy = player.pos.y - sy;
+  const d = Math.hypot(dx, dy) || 1;
+  _knock.x = (dx / d) * 0.75;
+  _knock.y = (dy / d) * 0.75;
+  _hitFlash = 12;
+}
+
 /** 重開時重置玩家視覺 + 發射隊列（main.js 呼叫）。 */
 export function resetPlayer() {
   playerModel.group.visible = true;
   playerModel.group.rotation.set(0, 0, 0);
   _vel.x = 0; _vel.y = 0;
+  _knock.x = 0; _knock.y = 0;
   _volley.left = 0;
   _volley.timer = 0;
+  _hitFlash = 0;
+  for (const { mat, orig } of _bodyMats) mat.color.copy(orig);
 }

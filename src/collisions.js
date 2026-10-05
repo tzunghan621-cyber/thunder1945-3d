@@ -9,7 +9,7 @@ import { G } from './game.js';
 import { killBullet } from './bullets.js';
 import { killEnemy } from './enemies.js';
 import { spawnExplosion, spawnHitSpark } from './particles.js';
-import { player } from './player.js';
+import { player, playerHitFeedback } from './player.js';
 import { islands } from './three-setup.js';
 import { consumeShield, tryPickup } from './powerups.js';
 import { hitFlash, screenShake } from './ui.js';
@@ -67,7 +67,7 @@ export function checkCollisions() {
     const dz = player.pos.z - e.pos.z;
     const rr = player.hitboxRadius + e.radius;
     if (dx * dx + dy * dy + dz * dz < rr * rr) {
-      playerHit();
+      playerHit(e.pos.x, e.pos.y);
       break;
     }
   }
@@ -82,7 +82,7 @@ export function checkCollisions() {
                       player.pos.x, player.pos.y, player.pos.z, rr)) {
       b.mesh.visible = false;
       G.enemyBullets.splice(i, 1);
-      playerHit();
+      playerHit(b.pos.x, b.pos.y);
       break;
     }
   }
@@ -97,7 +97,7 @@ export function checkCollisions() {
                       player.pos.x, player.pos.y, player.pos.z, rr)) {
       b.mesh.visible = false;
       G.enemyMissiles.splice(i, 1);
-      playerHit();
+      playerHit(b.pos.x, b.pos.y);
       break;
     }
   }
@@ -110,7 +110,7 @@ export function checkCollisions() {
     const dz = player.pos.z - isl.position.z;
     const rr = player.hitboxRadius + isl.userData.hitR;
     if (dx * dx + dy * dy + dz * dz < rr * rr) {
-      playerHit(false); // 島撞擊不消耗護盾
+      playerHit(isl.position.x, isl.position.y, false); // 島撞擊不消耗護盾
       break;
     }
   }
@@ -128,23 +128,25 @@ export function checkCollisions() {
   }
 }
 
-/** 玩家被擊中：扣命 + 無敵期 + 爆炸 + combo 歸零。回傳 true（命扣完）。
- *  shielded=false 時不消耗護盾（島撞擊）。 */
-function playerHit(shielded = true) {
+/** 玩家被擊中：扣命 + 無敵期 + 爆炸 + combo 歸零 + 擊退/紅閃。回傳 true（命扣完）。
+ *  shielded=false 時不消耗護盾（島撞擊）。sx/sy = 擊點（擊退方向）。 */
+function playerHit(sx, sy, shielded = true) {
   // 護盾擋擊（不扣命、不中斷 combo）
   if (shielded && consumeShield()) {
     spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x44aaff);
     hitFlash('#44aaff');
     screenShake(3);
+    playerHitFeedback(sx, sy);
     G.pInvincible = 45; // 短無敵防連撞
     return false;
   }
   G.lives -= 1;
   G.pInvincible = 90; // 1.5s 無敵
-  G.combo = 0;        // 受擊 combo 中斷
+  if (G.lives > 0) { G.combo = 0; G.comboTimer = 0; } // 非致命受擊中斷 combo；致命（死）保留 combo 供接關
   spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x66aaff);
   hitFlash('#ff5544');
   screenShake(6);
+  playerHitFeedback(sx, sy); // 擊退 + 機身紅閃
   if (G.lives <= 0) {
     G.state = 'gameover';
   }

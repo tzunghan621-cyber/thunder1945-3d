@@ -36,6 +36,7 @@ M7 近未來敵機 4 型（2026-10-05）：drone（小型無人機，V 字編隊
 M7.5 boss 獨立模組 + 6 關各異模型（2026-10-05）：boss 幾何/行為從 enemies.js 抽出到 `bosses.js`——6 關各異程序化幾何（旗艦長船身+桅杆+砲 / 飛艇氣囊+吊艙 / 轟炸機寬翼+4 引擎 / 航母長平甲板+側艦島+斜角跑道 / 要塞門巨型門體+核心 / 軌道核心球+雙環+環砲）+ 獨立行為（initBoss/updateBoss：移動/發射/狂暴/血條）；敵機子彈池抽到 `enemyBullets.js`（fireSingle 共用）；enemies.js 的 type==='boss' delegate 過去，碰撞/kill/main.js 零改動。
 M7.5+ boss review 修正（2026-10-05）：①材質污染 bug（6 關 boss 共享材質、狂暴染色跨 boss 持久化）→ 每 boss 獨立 clone 材質；②高關 boss 鑽海面 → y clamp ≥3；③船/門/球 banking 不自然 → boss 排除 banking；④hitbox 貼幾何（航母/要塞門 r=7）；⑤ring 彈固定 -z 離散 → 繞 y 軸朝玩家環射；⑥血條高度依 boss 頂端（BOSS_BAR_Y）。
 M9 可玩性 review 修正（2026-10-05）：①高紀錄不存檔（safeSetStorage 定義了但從沒呼叫）→ gameover/victory 時寫入 localStorage；②敵機子彈 tunneling（boss 子彈 4~6 單位/幀、碰撞帶 ~0.9，端點判定跳過 → 子彈穿過玩家不命中）→ 改 swept 碰撞（segHitsSphere，跟玩家子彈/敵方飛彈一致）。
+M9.5 可玩性手感（2026-10-05）：①受擊回饋——擊退（獨立 _knock 位移、快速衰減、不衝邊界）+ 機身紅閃（材質疊紅衰減），撞擊/被子彈打中不再「原地爆一下」；②接關保留 combo（致命擊不歸零、接關給新 combo 窗口）；③全破重開分數續計（不歸零、從第 1 關、火力/護盾/combo 重置）；④boss 前波次加密（每關第 4 波）敵機增加（L1 7→L6 14，遞增壓力）。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 

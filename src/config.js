@@ -206,10 +206,12 @@ export const WAVE = {
     // 波 4：混成（外海巡邏）：混成 + drone
     [
       { t: 0, type: 'strafe' },
-      { t: 20, type: 'weaver' },
-      { t: 40, type: 'diver' },
-      { t: 60, type: 'strafe' },
-      { t: 80, type: 'drone' },
+      { t: 15, type: 'weaver' },
+      { t: 30, type: 'diver' },
+      { t: 45, type: 'strafe' },
+      { t: 60, type: 'drone' },
+      { t: 75, type: 'weaver' },
+      { t: 90, type: 'strafe' },
     ],
     // 波 5：BOSS（哨兵・旗艦）
     [
@@ -243,10 +245,12 @@ export const WAVE = {
     [
       { t: 0, type: 'weaver' },
       { t: 0, type: 'diver' },
-      { t: 30, type: 'strafe' },
-      { t: 30, type: 'sweeper' },
-      { t: 60, type: 'drone' },
-      { t: 80, type: 'missile' },
+      { t: 25, type: 'strafe' },
+      { t: 25, type: 'sweeper' },
+      { t: 50, type: 'drone' },
+      { t: 65, type: 'missile' },
+      { t: 80, type: 'diver' },
+      { t: 95, type: 'strafe' },
     ],
     // 波 5（颶風・飛艇）
     [
@@ -279,10 +283,12 @@ export const WAVE = {
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'weaver' },
-      { t: 20, type: 'kamikaze' },
-      { t: 40, type: 'gunship' },
-      { t: 40, type: 'sweeper' },
-      { t: 70, type: 'turret' },
+      { t: 15, type: 'kamikaze' },
+      { t: 30, type: 'gunship' },
+      { t: 30, type: 'sweeper' },
+      { t: 50, type: 'turret' },
+      { t: 65, type: 'diver' },
+      { t: 80, type: 'strafe' },
     ],
     // 波 5（堡壘・轟炸機）
     [
@@ -318,11 +324,14 @@ export const WAVE = {
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'weaver' },
-      { t: 15, type: 'kamikaze' },
-      { t: 30, type: 'sweeper' },
-      { t: 45, type: 'gunship' },
-      { t: 60, type: 'missile' },
-      { t: 75, type: 'strafe' },
+      { t: 10, type: 'kamikaze' },
+      { t: 20, type: 'sweeper' },
+      { t: 30, type: 'gunship' },
+      { t: 40, type: 'missile' },
+      { t: 50, type: 'strafe' },
+      { t: 60, type: 'diver' },
+      { t: 70, type: 'kamikaze' },
+      { t: 85, type: 'weaver' },
     ],
     // 波 5（利維坦・航母）
     [
@@ -358,12 +367,15 @@ export const WAVE = {
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'kamikaze' },
-      { t: 15, type: 'sweeper' },
-      { t: 30, type: 'diver' },
+      { t: 10, type: 'sweeper' },
+      { t: 20, type: 'diver' },
       { t: 30, type: 'weaver' },
-      { t: 50, type: 'kamikaze' },
-      { t: 65, type: 'gunship' },
-      { t: 80, type: 'missile' },
+      { t: 40, type: 'kamikaze' },
+      { t: 50, type: 'gunship' },
+      { t: 60, type: 'missile' },
+      { t: 70, type: 'diver' },
+      { t: 80, type: 'strafe' },
+      { t: 90, type: 'kamikaze' },
     ],
     // 波 5（守門人・要塞門）
     [
@@ -412,6 +424,8 @@ export const WAVE = {
       { t: 80, type: 'diver' },
       { t: 90, type: 'gunship' },
       { t: 100, type: 'missile' },
+      { t: 110, type: 'kamikaze' },
+      { t: 120, type: 'diver' },
     ],
     // 波 5（天降・軌道核心 FINAL BOSS）
     [

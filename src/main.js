@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, safeSetStorage } from './game.js';
-import { CAMERA, BOSS_NAMES, STORAGE_KEY } from './config.js';
+import { CAMERA, BOSS_NAMES, STORAGE_KEY, COMBO } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets } from './bullets.js';
@@ -200,17 +200,20 @@ async function init() {
     sfx('powerup');
   });
 
-  // 重開遊戲（gameover 接關 / victory 全新開始）。fresh=true 時從第 1 關、分數歸零。
+  // 重開遊戲（gameover 接關 / victory 全破重開）。
+  // 接關（fresh=false）：保留 score/powerLevel/shield/level/combo，從死掉那關重開。
+  // 全破（fresh=true）：分數續計（不歸零）、從第 1 關、火力/護盾/combo 重置。
   window.__restart = function (fresh) {
     G.state = 'playing';
     if (fresh) {
-      G.score = 0;
+      // 全破重開：分數續計，火力/護盾/combo 重置
       G.powerLevel = 0;
       G.shield = false;
+      G.combo = 0;
+      G.comboTimer = 0;
     }
-    // 接關（fresh=false）保留：score、powerLevel、shield、level
-    G.combo = 0;
-    G.comboTimer = 0;
+    // 接關保留：score、powerLevel、shield、level、combo
+    if (!fresh && G.combo > 0) G.comboTimer = COMBO.window; // 保留的 combo 給新窗口（否則 timer 過期）
     G.cooldownBuff = 0; // 限時 buff 重置
     G.lives = 3;
     G.time = 0;
