@@ -144,4 +144,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M9**：可玩性 review 修正 ✅（2026-10-05，①高紀錄不存檔→gameover/victory 寫入 localStorage；②敵機子彈 tunneling→改 swept 碰撞）
 - **M9.5**：可玩性手感 ✅（2026-10-05，①受擊回饋：擊退（獨立 _knock 位移快速衰減）+ 機身紅閃；②接關保留 combo（致命擊不歸零、接關給新窗口）；③全破重開分數續計（不歸零、從第 1 關、火力/護盾/combo 重置）；④boss 前波次加密（每關第 4 波敵機增加 L1 7→L6 14））
 - **M9.6**：導引飛彈可閃避 ✅（2026-10-05，敵方導引飛彈原全程 5s 導引→繞圈追殺閃不過；改導引窗口 ENEMY_MISSILE.homing=120 幀/2s 內導引、之後直線飛→可閃避）
+- **M9.7**：boss 高度依種別 ✅（2026-10-05，原所有 boss 寫死 y=10 高空→船看起來在飛；改 BOSS_ALT 每 boss 獨立高度：船/門貼水面 baseY≈0.6 小幅浮動（吃水線）、飛艇/轟炸機/軌道核心高空 baseY=10 大幅擺動）
 - **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

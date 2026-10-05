@@ -205,6 +205,17 @@ export function bossHitbox(level) {
 /** 血條高度（依 boss 幾何頂端：旗艦桅杆/飛艇氣囊/轟炸機/航母/要塞門/軌道環）。 */
 const BOSS_BAR_Y = [7, 9, 5, 6, 11, 9];
 
+/** boss 高度（依種別：船/門貼水面浮動、飛行/太空高空）。
+ *  baseY = 基準高度（水面 boss ≈0.6、飛行 boss =10）；ampY = 垂直擺動振幅（水面小幅浮動）。 */
+const BOSS_ALT = [
+  { baseY: 0.6, ampY: 0.4 }, // L1 旗艦（水面）
+  { baseY: 10,  ampY: 6   }, // L2 飛艇（高空）
+  { baseY: 10,  ampY: 7   }, // L3 轟炸機（高空）
+  { baseY: 0.6, ampY: 0.4 }, // L4 航母（水面）
+  { baseY: 0.6, ampY: 0.4 }, // L5 要塞門（貼地/水）
+  { baseY: 10,  ampY: 12  }, // L6 軌道核心（太空）
+];
+
 // ---- boss 血條（billboard）----
 /** 建 boss 血條。回傳 { group, fill }。 */
 export function buildBossHealthBar() {
@@ -247,6 +258,8 @@ export function initBoss(e) {
   e.enrageFlash = 0;
   e.healthBar = buildBossHealthBar();
   e.barY = BOSS_BAR_Y[(G.level - 1) % BOSS_BAR_Y.length]; // 血條高度（依 boss 頂端）
+  e.altY = BOSS_ALT[(G.level - 1) % BOSS_ALT.length]; // 高度（水面/高空）
+  e.pos.y = e.altY.baseY; // 初始 y 依種別（船貼水面、飛行高空）
   e.radius = bossHitbox(G.level);
   // 記錄原始材質顏色（狂暴時疊紅）
   e._mats = [];
@@ -271,16 +284,18 @@ export function updateBoss(e, dt) {
   const emul = e.enraged ? BOSS_ENRAGE : { intervalMul: 1, moveMul: 1, bulletSpeedMul: 1 };
   if (e.pos.z > 80) e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
   e.phase += m.freq * emul.moveMul * dt;
+  const ay = e.altY.ampY; // 垂直擺動振幅（水面小幅浮動、飛行/太空大幅）
   if (m.move === 'sine') {
     e.pos.x = e.baseX + Math.sin(e.phase) * m.amp;
+    e.pos.y = e.altY.baseY + Math.sin(e.phase * 1.3) * ay; // 貼水面小幅浮動
   } else if (m.move === 'figure8') {
     e.pos.x = e.baseX + Math.sin(e.phase) * m.amp;
-    e.pos.y = 10 + Math.sin(e.phase * 2) * m.amp * 0.5;
+    e.pos.y = e.altY.baseY + Math.sin(e.phase * 2) * ay;
   } else {
     e.pos.x = e.baseX + Math.cos(e.phase) * m.amp;
-    e.pos.y = 10 + Math.sin(e.phase) * m.amp * 0.6;
+    e.pos.y = e.altY.baseY + Math.sin(e.phase) * ay;
   }
-  e.pos.y = Math.max(e.pos.y, 3); // 不鑽進海面（seaY=0）
+  e.pos.y = Math.max(e.pos.y, 0.5); // 不鑽進海面（seaY=0）
   // 發射
   e.fireTimer = (e.fireTimer || 0) + dt;
   if (e.fireTimer >= m.fireInterval * emul.intervalMul) {
