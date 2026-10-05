@@ -56,20 +56,24 @@ function buildBlimp() {
   const body = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), hullMat);
   body.scale.set(1.2, 0.8, 2.5);
   g.add(body);
-  // 底部吊艙
-  const gondola = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.0, 4.0), darkMat);
-  gondola.position.set(0, -4.5, 0);
+  // 底部吊艙（放大，chase cam 看得見）
+  const gondola = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.6, 6.0), darkMat);
+  gondola.position.set(0, -5.0, 0);
   g.add(gondola);
-  // 尾鰭
-  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.0, 2.0), darkMat);
-  tailFin.position.set(0, 0, 13.0);
+  // 吊艙下砲
+  const gunPod = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 2.0), accentMat);
+  gunPod.position.set(0, -6.2, -1.5);
+  g.add(gunPod);
+  // 尾（垂直鰭 + 水平鰭，放大）
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.0, 3.0), darkMat);
+  tailFin.position.set(0, 1.5, 13.0);
   g.add(tailFin);
-  const sideFin = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.3, 2.0), darkMat);
-  sideFin.position.set(0, -2.0, 13.0);
+  const sideFin = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.5, 3.0), darkMat);
+  sideFin.position.set(0, -1.0, 13.0);
   g.add(sideFin);
   // 側面炮口
   for (const sx of [-1, 1]) {
-    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.0, 8), accentMat);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 3.0, 8), accentMat);
     gun.rotation.x = Math.PI / 2;
     gun.position.set(sx * 4.0, -1.0, -6.0);
     g.add(gun);
@@ -106,31 +110,37 @@ function buildBomber() {
 
 function buildCarrier() {
   const g = new THREE.Group();
-  // 飛行甲板（長而平，航母主體）
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.5, 22.0), hullMat);
-  g.add(deck);
-  // 甲板下船體（較窄，露出甲板邊緣）
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(7.0, 1.6, 20.0), darkMat);
-  hull.position.y = -1.2;
+  // 船體（加厚、亮色，吃水線看得見）
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.0, 22.0), hullMat);
+  hull.position.y = -0.5;
   g.add(hull);
-  // 艦島（右側、偏後）
-  const island = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.5, 5.5), darkMat);
-  island.position.set(4.2, 2.2, 4.0);
+  // 艦艏（船頭尖）
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.0, 2.0), hullMat);
+  bow.position.set(0, -0.3, -12.0);
+  bow.rotation.x = -0.1;
+  g.add(bow);
+  // 飛行甲板（長而平，深色甲板）
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.5, 22.0), darkMat);
+  deck.position.y = 1.0;
+  g.add(deck);
+  // 艦島（右側、偏後，放大）
+  const island = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.0, 6.0), darkMat);
+  island.position.set(4.5, 3.5, 4.0);
   g.add(island);
   // 艦島雷達
-  const radar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 12), glowMat);
-  radar.position.set(4.2, 4.8, 4.0);
+  const radar = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.4, 12), glowMat);
+  radar.position.set(4.5, 6.2, 4.0);
   g.add(radar);
   // 甲板斜角標線（航母特徵：斜角跑道）
   for (const sx of [-1, 1]) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 18.0), glowMat);
-    stripe.position.set(sx * 2.5, 0.3, -1.0);
-    stripe.rotation.z = sx * 0.18; // 斜角
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 18.0), glowMat);
+    stripe.position.set(sx * 2.5, 1.3, -1.0);
+    stripe.rotation.z = sx * 0.22; // 斜角
     g.add(stripe);
   }
   // 甲板前緣著艦燈
   const light = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.15, 0.3), glowMat);
-  light.position.set(0, 0.3, -10.5);
+  light.position.set(0, 1.3, -10.5);
   g.add(light);
   return g;
 }
@@ -163,24 +173,25 @@ function buildFortressGate() {
 
 function buildOrbitalCore() {
   const g = new THREE.Group();
-  // 核心球
-  const core = new THREE.Mesh(new THREE.SphereGeometry(4.0, 20, 16), hullMat);
+  // 核心球（放大）
+  const core = new THREE.Mesh(new THREE.SphereGeometry(5.0, 20, 16), hullMat);
   g.add(core);
   // 內層發光
-  const inner = new THREE.Mesh(new THREE.SphereGeometry(2.5, 16, 12), glowMat);
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), glowMat);
   g.add(inner);
-  // 外環（2 個交叉環）
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.4, 8, 32), darkMat);
+  // 外環（2 個交叉環，角度錯開、加粗，看得見）
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(8.0, 0.6, 8, 32), darkMat);
   ring1.rotation.x = Math.PI / 2;
   g.add(ring1);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.3, 8, 32), accentMat);
-  ring2.rotation.y = Math.PI / 2;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(9.0, 0.5, 8, 32), accentMat);
+  ring2.rotation.x = Math.PI / 4; // 斜 45°，跟 ring1（水平）錯開、看得見
   g.add(ring2);
-  // 環上砲台
+  // 環上砲台（放大，看得見）
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2;
-    const t = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.5), accentMat);
-    t.position.set(Math.cos(a) * 6.5, 0, Math.sin(a) * 6.5);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 3.0), accentMat);
+    t.position.set(Math.cos(a) * 8.0, 0, Math.sin(a) * 8.0);
+    t.lookAt(0, 0, 0);
     g.add(t);
   }
   return g;
@@ -202,8 +213,8 @@ export function bossHitbox(level) {
   return r[(level - 1) % r.length];
 }
 
-/** 血條高度（依 boss 幾何頂端：旗艦桅杆/飛艇氣囊/轟炸機/航母/要塞門/軌道環）。 */
-const BOSS_BAR_Y = [7, 9, 5, 6, 11, 9];
+/** 血條高度（依 boss 幾何頂端：旗艦桅杆/飛艇氣囊/轟炸機/航母艦島/要塞門/軌道環）。 */
+const BOSS_BAR_Y = [7, 9, 5, 7, 11, 10];
 
 /** boss 高度（依種別：船/門貼水面浮動、飛行/太空高空）。
  *  baseY = 基準高度（水面 boss ≈0.6、飛行 boss =10）；ampY = 垂直擺動振幅（水面小幅浮動）。 */
