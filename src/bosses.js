@@ -189,17 +189,21 @@ function buildOrbitalCore() {
 // 6 關 boss 幾何註冊表（index = level - 1）
 const BOSS_BUILDERS = [buildFlagship, buildBlimp, buildBomber, buildCarrier, buildFortressGate, buildOrbitalCore];
 
-/** 依關卡建 boss 幾何。回傳 THREE.Group。 */
+/** 依關卡建 boss 幾何。回傳 THREE.Group。材質獨立 clone（防狂暴染色污染共享材質、跨 boss 持久化）。 */
 export function buildBossMesh(level) {
-  const b = BOSS_BUILDERS[(level - 1) % BOSS_BUILDERS.length];
-  return b();
+  const g = BOSS_BUILDERS[(level - 1) % BOSS_BUILDERS.length]();
+  g.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+  return g;
 }
 
-/** boss 碰撞半徑（依關卡，比幾何略大）。 */
+/** boss 碰撞半徑（依關卡，貼近幾何：航母/要塞門大體）。 */
 export function bossHitbox(level) {
-  const r = [3.0, 4.0, 4.0, 5.0, 5.0, 5.0];
+  const r = [5.0, 5.0, 5.0, 7.0, 7.0, 6.0];
   return r[(level - 1) % r.length];
 }
+
+/** 血條高度（依 boss 幾何頂端：旗艦桅杆/飛艇氣囊/轟炸機/航母/要塞門/軌道環）。 */
+const BOSS_BAR_Y = [7, 9, 5, 6, 11, 9];
 
 // ---- boss 血條（billboard）----
 /** 建 boss 血條。回傳 { group, fill }。 */
@@ -224,7 +228,7 @@ export function buildBossHealthBar() {
 /** 更新 boss 血條（位置 + 寬度 + billboard）。 */
 export function updateBossHealthBar(bar, e) {
   bar.group.visible = true;
-  bar.group.position.set(e.pos.x, e.pos.y + 5, e.pos.z);
+  bar.group.position.set(e.pos.x, e.pos.y + (e.barY || 5), e.pos.z);
   bar.group.lookAt(camera.position);
   const ratio = Math.max(0, e.hp / e.maxHp);
   bar.fill.scale.x = ratio;
@@ -242,6 +246,7 @@ export function initBoss(e) {
   e.enraged = false;
   e.enrageFlash = 0;
   e.healthBar = buildBossHealthBar();
+  e.barY = BOSS_BAR_Y[(G.level - 1) % BOSS_BAR_Y.length]; // 血條高度（依 boss 頂端）
   e.radius = bossHitbox(G.level);
   // 記錄原始材質顏色（狂暴時疊紅）
   e._mats = [];
@@ -275,6 +280,7 @@ export function updateBoss(e, dt) {
     e.pos.x = e.baseX + Math.cos(e.phase) * m.amp;
     e.pos.y = 10 + Math.sin(e.phase) * m.amp * 0.6;
   }
+  e.pos.y = Math.max(e.pos.y, 3); // 不鑽進海面（seaY=0）
   // 發射
   e.fireTimer = (e.fireTimer || 0) + dt;
   if (e.fireTimer >= m.fireInterval * emul.intervalMul) {
@@ -323,7 +329,10 @@ function fireBossBullets(e, m, speed) {
     const n = m.ringCount || 8;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      fireSingle(x, y, z, Math.cos(a), Math.sin(a) * 0.5, -1, bs);
+      // 繞 y 軸旋轉「朝玩家」方向 → 環形彈朝玩家環射（非固定 -z 離散）
+      const rx = baseX * Math.cos(a) - baseZ * Math.sin(a);
+      const rz0 = baseX * Math.sin(a) + baseZ * Math.cos(a);
+      fireSingle(x, y, z, rx, baseY, rz0, bs);
     }
   }
 }

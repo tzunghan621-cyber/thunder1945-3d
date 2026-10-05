@@ -195,8 +195,8 @@ export function updateEnemies(dt) {
     }
     e.mesh.position.copy(e.pos);
     // 姿態：banking（橫向速度→傾斜）+ pitch（垂直速度→機頭俯仰），飛機感
-    // turret 固定、用 lookAt 維持砲管朝向，不走 banking
-    if (e.type !== 'turret') {
+    // turret 固定（lookAt 砲管）、boss 大型（船/門/球不 banking）→ 排除
+    if (e.type !== 'turret' && e.type !== 'boss') {
       e._prevX = (e._prevX === undefined) ? e.pos.x : e._prevX;
       e._prevY = (e._prevY === undefined) ? e.pos.y : e._prevY;
       const dx = e.pos.x - e._prevX;
