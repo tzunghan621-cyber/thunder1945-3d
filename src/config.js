@@ -14,14 +14,14 @@ export const PLAYER = {
   // 射擊（飛彈式：手動發射 + 冷卻）
   bulletSpeed: 11,     // 飛彈速度（比子彈慢，飛彈感）
   bulletLifetime: 90,  // 飛彈生命（幀）
-  missileCooldown: 30, // 發射冷卻（幀，0.5s）
-  cooldownPerLevel: 4.8, // 火力升級每級冷卻減少（幀；= 0.08s）
+  missileCooldown: 24, // 發射冷卻（幀，0.4s；M9.13 由 0.5s 縮短）
+  cooldownPerLevel: 4, // 火力升級每級冷卻減少（幀；≈ 0.067s）
 };
 
 // 導引射擊：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
 export const HOMING = {
   turnRate: 0.78,      // 導引轉向率（每幀 lerp 係數，越大越跟手；0.78 鎖定感強）
-  lockConeCos: 0.574,  // 鎖定圓錐 ±55°（cos55°；比 ±45° 寬，更容易鎖到）
+  lockConeCos: 0.707,  // 鎖定圓錐 ±45°（cos45°；M9.13 收窄 55→45，瞄準更精準）
   lockRange: 140,      // 最大鎖定距離（拉遠配合敵機遠距生成）
 };
 
