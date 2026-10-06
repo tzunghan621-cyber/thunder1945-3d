@@ -42,7 +42,10 @@ for (let i = 0; i < 6; i++) {
   const r = 6 + Math.random() * 10;
   const h = 4 + Math.random() * 8;
   const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), islandMat);
-  cone.position.set((Math.random() - 0.5) * 160, WORLD.seaY + h / 2 - 0.5, 60 + Math.random() * 140);
+  // 島嶼放兩側（|x| > 25），中間航道留給船（L1/L4 boss 擺動範圍 ±12）
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const ix = side * (28 + Math.random() * 52); // 28~80
+  cone.position.set(ix, WORLD.seaY + h / 2 - 0.5, 60 + Math.random() * 140);
   cone.userData.hitR = r * 0.5; // hitbox 半徑（cone 尖頂，用底半徑一半）
   scene.add(cone);
   islands.push(cone);
