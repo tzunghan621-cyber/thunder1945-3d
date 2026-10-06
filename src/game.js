@@ -46,7 +46,7 @@ export const G = {
   // 輸入
   keys: {},
   joy: { active: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 },
-  fireQueued: false, // 本幀發射請求（空白鍵/觸右半屏），main.js 讀完清
+  fireHeld: false, // 持續發射狀態（toggle：按一次開、再按一次停；手遊式連射）
 
   // 道具
   powerups: [],      // 道具集合（powerups.js 填充）

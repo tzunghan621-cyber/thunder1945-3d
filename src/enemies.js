@@ -13,9 +13,18 @@ import { scene } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 import { spawnExplosion } from './particles.js';
 import { fireSingle, updateEnemyBullets, resetEnemyBullets } from './enemyBullets.js';
-import { buildBossMesh, initBoss, updateBoss } from './bosses.js';
+import { buildBossMesh, initBoss, updateBoss, setCarrierSpawnCallback } from './bosses.js';
 // 再匯出（main.js 從 enemies.js 取敵機子彈更新/清空）
 export { updateEnemyBullets, resetEnemyBullets };
+
+// 航母（L4 boss）放飛機：diver 從航母甲板朝玩家衝（enemies.js 內 spawnEnemy 不循環）。
+setCarrierSpawnCallback((x, y, z) => {
+  const d = spawnEnemy('diver', { x, y: y + 0.5, z: z - 3 });
+  // diver 朝玩家方向衝（覆蓋 spawnEnemy 的 dir）
+  const dx = G.px - x, dy = G.py - (y + 0.5), dz = G.pz - (z - 3);
+  const dd = Math.hypot(dx, dy, dz) || 1;
+  d.dir = new THREE.Vector3(dx / dd, dy / dd, dz / dd);
+});
 
 // boss 護衛雜兵（依關卡，boss 死時一起清場）。
 const BOSS_GUARDS = {

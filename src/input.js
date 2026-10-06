@@ -26,7 +26,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
   if (e.key === 'Enter' && G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); }
   if (e.key === 'Enter' && (G.state === 'gameover' || G.state === 'victory')) { if (window.__restart) window.__restart(G.state === 'victory'); }
-  if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireQueued = true; // 飛彈發射
+  if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireHeld = !G.fireHeld; // 連射切換（手遊式：按一次開、再按一次停）
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
   }
@@ -56,8 +56,8 @@ canvas.addEventListener('touchstart', e => {
       G.joy.active = true; G.joy.id = t.identifier;
       G.joy.bx = x; G.joy.by = y; G.joy.dx = 0; G.joy.dy = 0;
     } else {
-      // 右半屏：飛彈發射
-      G.fireQueued = true;
+      // 右半屏：連射切換（手遊式：按一次開、再按一次停）
+      G.fireHeld = !G.fireHeld;
     }
   }
 }, { passive: false });

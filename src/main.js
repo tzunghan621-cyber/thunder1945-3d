@@ -81,7 +81,7 @@ async function init() {
     G.time += dt;
     updatePlayer(dt);
     updatePlayerTimers(dt);
-    if (G.fireQueued) { if (tryFireMissile()) sfx('fire'); G.fireQueued = false; }
+    if (G.fireHeld && tryFireMissile()) sfx('fire'); // 連射：fireHeld 時每幀嘗試（冷卻中自動跳過）
     updateWaves(dt);
     updateBullets(dt);
     updateEnemies(dt);
@@ -219,6 +219,7 @@ async function init() {
     G.time = 0;
     G.pShootTimer = 0;
     G.pInvincible = 0;
+    G.fireHeld = false; // 重開停止連射
     G.px = 0; G.py = 8; G.pz = 0;
     player.pos.set(0, 8, 0);
     resetPlayer();

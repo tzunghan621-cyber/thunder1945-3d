@@ -12,6 +12,10 @@ import { ENEMIES, BOSS_MODES, BOSS_ENRAGE } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { fireSingle } from './enemyBullets.js';
 
+// 航母放飛機回呼（enemies.js 註冊；updateBoss 定期呼叫 spawn diver 朝玩家衝）
+let _carrierSpawnCb = null;
+export function setCarrierSpawnCallback(cb) { _carrierSpawnCb = cb; }
+
 // ---- 共用材質（紅褐色系，敵方）----
 const hullMat = new THREE.MeshStandardMaterial({ color: 0x8a3a2a, roughness: 0.6, metalness: 0.3 });
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x5a2418, roughness: 0.6, metalness: 0.3 });
@@ -312,6 +316,15 @@ export function updateBoss(e, dt) {
   if (e.fireTimer >= m.fireInterval * emul.intervalMul) {
     e.fireTimer = 0;
     fireBossBullets(e, m, e.enraged ? m.bulletSpeed * emul.bulletSpeedMul : m.bulletSpeed);
+  }
+  // 航母（L4）：定期放飛機（diver 從甲板朝玩家衝）
+  if (G.level === 4 && _carrierSpawnCb) {
+    e.spawnTimer = (e.spawnTimer || 0) + dt;
+    const spawnInt = e.enraged ? 90 : 150; // 狂暴時放更頻
+    if (e.spawnTimer >= spawnInt) {
+      e.spawnTimer = 0;
+      _carrierSpawnCb(e.pos.x, e.pos.y, e.pos.z);
+    }
   }
   // 狂暴視覺：機身疊紅 + 閃爍
   if (e.enraged) {
