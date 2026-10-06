@@ -16,7 +16,7 @@
 //
 //  環境：Chrome 在 C:\Program Files\Google\Chrome\Application\chrome.exe
 // ============================================================
-import { spawn } from 'node:child_process';
+import { spawn, execSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -119,8 +119,20 @@ async function main() {
 
     ws.close();
   } finally {
-    try { chrome.kill(); } catch {}
-    // 保險：殺掉殘留 chrome（只殺我們這個 port 的）
+    // 殺整個 process tree：chrome.kill() 在 Windows 只殺主程序，
+    // detached 的 renderer/GPU 子程序（SwiftShader 吃 CPU）會殘留。
+    // taskkill /T 連子程序一起殺；再掃 user-data-dir 標記兜底清殘留。
+    try {
+      if (chrome.pid) {
+        execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: 'ignore' });
+      }
+    } catch {}
+    try {
+      execSync(
+        `powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"name='chrome.exe'\\" | Where-Object { \$_.CommandLine -like '*${path.basename(USERDATA)}*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }"`,
+        { stdio: 'ignore' }
+      );
+    } catch {}
     await sleep(300);
   }
 }
