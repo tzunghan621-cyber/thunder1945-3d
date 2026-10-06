@@ -8,7 +8,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
-import { ENEMIES, BOSS_MODES, BOSS_ENRAGE } from './config.js';
+import { ENEMIES, BOSS_MODES, BOSS_ENRAGE, WORLD } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { fireSingle } from './enemyBullets.js';
 
@@ -297,7 +297,13 @@ export function updateBoss(e, dt) {
     }
   }
   const emul = e.enraged ? BOSS_ENRAGE : { intervalMul: 1, moveMul: 1, bulletSpeedMul: 1 };
-  if (e.pos.z > 80) e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
+  // 門（L5）是固定建築：不暫停、持續朝玩家推進（飛機不能懸停，門會逼過來）
+  // 其他 boss：推到 z=80 就停（船/飛艇/飛機可以懸停）
+  if (G.level === 5) {
+    e.pos.z -= 0.1 * emul.moveMul * dt; // 門持續推進（慢但不可擋，collisions.js 處理撞擊）
+  } else if (e.pos.z > 80) {
+    e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
+  }
   e.phase += m.freq * emul.moveMul * dt;
   const ay = e.altY.ampY; // 垂直擺動振幅（水面小幅浮動、飛行/太空大幅）
   if (m.move === 'sine') {
