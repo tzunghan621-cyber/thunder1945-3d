@@ -43,6 +43,7 @@ M9.8 boss 外觀+行為巡 6 關（2026-10-05）：外觀——L2 飛艇吊艙/�
 M9.9 連射切換 + 航母放飛機（2026-10-05）：①射擊改手遊式連射——空白鍵/觸右半屏 toggle（按一次開、再按一次停），fireHeld 時每幀 tryFireMissile（冷卻中自動跳過）、HUD 顯示 FIRE●/FIRE○；②L4 航母定期放 diver（diver 從甲板朝玩家衝，正常 150 幀/狂暴 90 幀；bosses.js setCarrierSpawnCallback + enemies.js 註冊回呼）。
 M9.10 L5 門持續推進（2026-10-06）：門是固定建築、飛機不能懸停→門不停在 z=80，持續朝玩家推進（collisions.js 處理撞擊）。
 M9.11 subagent review 修正（2026-10-06）：①門不可勝（原 0.1/幀 27s 接觸 vs PW0 需 75s 打死）→ 門 HP 150→70 + 推進 0.1→0.05（GATE 表進 config：speed 0.05、minZ 12，z160→minZ 約 49s，PW0 35s 可打死）；②門 z 下限 clamp minZ（到航道邊緣停、繼續開火，不穿到背後變無法攻擊的 softlock）；③島嶼回收 bug（回收時重新隨機 ±80 會漂進中央航道）→ 回收仍放兩側 |x|≥28；④空白鍵長按 auto-repeat 高速切換連射 → 擋 e.repeat。
+M9.12 波次加密 + 飛彈傷害（2026-10-06）：①每關 5→6 波（boss 前多一波雜兵壓場，boss 改第 6 波登場；每關雜兵量 31~43 架遞增，全破共 ~207 架）；②飛彈單發火力 1→2（BULLET_DMG.base）；③遠距離傷害衰減（BULLET_DMG：140 距離內線性衰減 50%、下限 50%——近距 2 / 遠距 1，鼓勵逼近打、遠射不再無腦）。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 

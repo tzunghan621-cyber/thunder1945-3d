@@ -49,6 +49,15 @@ export const BULLET = {
   maxCount: 64,        // 子彈池上限
 };
 
+// 飛彈傷害（傷害：單發 2（M9.12 強化），遠距離衰減——鼓勵逼近打。
+// dmg = base × (1 - (dist/falloffDist) × falloffMax)，下限 minMult。
+export const BULLET_DMG = {
+  base: 2,            // 近距離單發傷害
+  falloffDist: 140,   // 衰減距離（≈鎖定範圍；140 外全按 140 算）
+  falloffMax: 0.5,    // 最遠衰減 50%
+  minMult: 0.5,       // 傷害下限倍率
+};
+
 // 敵機（10 種：基礎 strafe/diver/weaver/sweeper/kamikaze + 近未來 drone/missile/gunship/turret + boss 大型）。
 export const ENEMIES = {
   strafe: {
@@ -213,8 +222,19 @@ export const WAVE = {
       { t: 60, type: 'drone' },
       { t: 75, type: 'weaver' },
       { t: 90, type: 'strafe' },
+      { t: 105, type: 'diver' },
+      { t: 120, type: 'diver' },
     ],
-    // 波 5：BOSS（哨兵・旗艦）
+    // 波 5：boss 前最後一波（strafe/weaver 壓場 + drone）
+    [
+      { t: 0, type: 'strafe' },
+      { t: 0, type: 'weaver' },
+      { t: 20, type: 'strafe' },
+      { t: 40, type: 'weaver' },
+      { t: 60, type: 'strafe' },
+      { t: 80, type: 'drone' },
+    ],
+    // 波 6：BOSS（哨兵・旗艦）
     [
       { t: 0, type: 'boss' },
     ],
@@ -252,8 +272,19 @@ export const WAVE = {
       { t: 65, type: 'missile' },
       { t: 80, type: 'diver' },
       { t: 95, type: 'strafe' },
+      { t: 110, type: 'drone' },
+      { t: 125, type: 'diver' },
     ],
-    // 波 5（颶風・飛艇）
+    // 波 5：boss 前最後（diver 雙衝 + sweeper + missile）
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'diver' },
+      { t: 30, type: 'sweeper' },
+      { t: 30, type: 'sweeper' },
+      { t: 60, type: 'missile' },
+      { t: 90, type: 'strafe' },
+    ],
+    // 波 6（颶風・飛艇）
     [
       { t: 0, type: 'boss' },
     ],
@@ -290,8 +321,20 @@ export const WAVE = {
       { t: 50, type: 'turret' },
       { t: 65, type: 'diver' },
       { t: 80, type: 'strafe' },
+      { t: 95, type: 'kamikaze' },
+      { t: 110, type: 'diver' },
+      { t: 125, type: 'sweeper' },
+      { t: 140, type: 'diver' },
     ],
-    // 波 5（堡壘・轟炸機）
+    // 波 5：boss 前最後（kamikaze 連發 + gunship + turret）
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 20, type: 'kamikaze' },
+      { t: 40, type: 'gunship' },
+      { t: 60, type: 'turret' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 6（堡壘・轟炸機）
     [
       { t: 0, type: 'boss' },
     ],
@@ -333,8 +376,19 @@ export const WAVE = {
       { t: 60, type: 'diver' },
       { t: 70, type: 'kamikaze' },
       { t: 85, type: 'weaver' },
+      { t: 100, type: 'kamikaze' },
+      { t: 115, type: 'diver' },
     ],
-    // 波 5（利維坦・航母）
+    // 波 5：boss 前最後（kamikaze 暴雨 + gunship + turret）
+    [
+      { t: 0, type: 'kamikaze' },
+      { t: 15, type: 'kamikaze' },
+      { t: 30, type: 'kamikaze' },
+      { t: 45, type: 'gunship' },
+      { t: 60, type: 'turret' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 6（利維坦・航母）
     [
       { t: 0, type: 'boss' },
     ],
@@ -377,8 +431,19 @@ export const WAVE = {
       { t: 70, type: 'diver' },
       { t: 80, type: 'strafe' },
       { t: 90, type: 'kamikaze' },
+      { t: 105, type: 'diver' },
+      { t: 120, type: 'kamikaze' },
     ],
-    // 波 5（守門人・要塞門）
+    // 波 5：boss 前最後（weaver 陣 + kamikaze + gunship + missile）
+    [
+      { t: 0, type: 'weaver' },
+      { t: 0, type: 'weaver' },
+      { t: 20, type: 'kamikaze' },
+      { t: 40, type: 'gunship' },
+      { t: 60, type: 'missile' },
+      { t: 80, type: 'diver' },
+    ],
+    // 波 6（守門人・要塞門）
     [
       { t: 0, type: 'boss' },
     ],
@@ -411,7 +476,7 @@ export const WAVE = {
       { t: 40, type: 'diver' },
       { t: 60, type: 'turret' },
     ],
-    // 波 4（天穹核心）：最終混戰（全 9 型）
+    // 波 4（天穹核心）：全型混戰（9 型）
     [
       { t: 0, type: 'diver' },
       { t: 0, type: 'kamikaze' },
@@ -427,8 +492,20 @@ export const WAVE = {
       { t: 100, type: 'missile' },
       { t: 110, type: 'kamikaze' },
       { t: 120, type: 'diver' },
+      { t: 135, type: 'sweeper' },
+      { t: 150, type: 'kamikaze' },
     ],
-    // 波 5（天降・軌道核心 FINAL BOSS）
+    // 波 5：boss 前最後（全型混戰 + gunship + missile + turret）
+    [
+      { t: 0, type: 'diver' },
+      { t: 0, type: 'kamikaze' },
+      { t: 20, type: 'sweeper' },
+      { t: 40, type: 'gunship' },
+      { t: 60, type: 'missile' },
+      { t: 80, type: 'turret' },
+      { t: 100, type: 'diver' },
+    ],
+    // 波 6（天降・軌道核心 FINAL BOSS）
     [
       { t: 0, type: 'boss' },
     ],

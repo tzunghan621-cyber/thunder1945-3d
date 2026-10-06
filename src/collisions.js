@@ -6,6 +6,7 @@
 //  只用 hitbox（pos + radius），不碰視覺模型。
 // ============================================================
 import { G } from './game.js';
+import { BULLET_DMG } from './config.js';
 import { killBullet } from './bullets.js';
 import { killEnemy } from './enemies.js';
 import { spawnExplosion, spawnHitSpark } from './particles.js';
@@ -45,7 +46,13 @@ export function checkCollisions() {
       if (segHitsSphere(p.x, p.y, p.z, b.pos.x, b.pos.y, b.pos.z,
                         e.pos.x, e.pos.y, e.pos.z, rr)) {
         killBullet(b);
-        e.hp -= 1;
+        // 遠距離衰減：命中時距離越遠傷害越低（鼓勵逼近；近距 2 / 遠距 1）
+        const hd = Math.hypot(e.pos.x - G.px, e.pos.y - G.py, e.pos.z - G.pz);
+        const mult = Math.max(
+          1 - (Math.min(hd, BULLET_DMG.falloffDist) / BULLET_DMG.falloffDist) * BULLET_DMG.falloffMax,
+          BULLET_DMG.minMult
+        );
+        e.hp -= BULLET_DMG.base * mult;
         G.hitCount++; // 命中計數（打擊回饋）
         if (e.hp <= 0) {
           spawnExplosion(e.pos.x, e.pos.y, e.pos.z, 0xff8844);
