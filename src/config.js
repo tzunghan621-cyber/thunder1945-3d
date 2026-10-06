@@ -452,8 +452,15 @@ export const BOSS_MODES = {
   2: { hp: 70,  move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.5, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.6 } },
   3: { hp: 90,  move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } },
   4: { hp: 120, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.7, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
-  5: { hp: 150, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
+  5: { hp: 70,  move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
   6: { hp: 200, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
+};
+
+// L5 要塞門：固定建築持續朝玩家推進（飛機不能懸停，門會逼過來）。
+// 到 minZ 停在航道邊緣（純 DPS 賽，不會穿到背後變無法攻擊）。
+export const GATE = {
+  speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s，PW0 35s 可打死、PW1 15s）
+  minZ: 12,      // 推進下限（到航道邊緣就停，繼續開火）
 };
 
 // boss 狂暴通用倍率（hp ≤ 30% 觸發，只一次，到死為止）。

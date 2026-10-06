@@ -316,7 +316,9 @@ export function updateEnvironment(dt) {
     if (isl.userData.veg) isl.userData.veg.position.z = isl.position.z;
     if (isl.position.z < -60) {
       isl.position.z = 200 + Math.random() * 60;
-      isl.position.x = (Math.random() - 0.5) * 160;
+      // 回收仍放兩側（|x| ≥ 28），中央航道留給船（與 three-setup 初始放置一致）
+      const side = Math.random() < 0.5 ? -1 : 1;
+      isl.position.x = side * (28 + Math.random() * 52);
       if (isl.userData.veg) {
         isl.userData.veg.position.x = isl.position.x;
         isl.userData.veg.position.z = isl.position.z;

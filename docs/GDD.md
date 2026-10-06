@@ -147,4 +147,6 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M9.7**：boss 高度依種別 ✅（2026-10-05，原所有 boss 寫死 y=10 高空→船看起來在飛；改 BOSS_ALT 每 boss 獨立高度：船/門貼水面 baseY≈0.6 小幅浮動（吃水線）、飛艇/轟炸機/軌道核心高空 baseY=10 大幅擺動）
 - **M9.8**：boss 外觀+行為巡 6 關 ✅（2026-10-05，外觀：L2 飛艇吊艙/尾/下砲放大（chase cam 看得見）、L4 航母船身加厚+亮色+艦艏（吃水線看得見）、L6 軌道核心放大+雙環角度錯開（太空核心感、非茶壺）；行為：L4 航母擺幅 16→8（太大不該大幅擺）、L5 要塞門擺幅 18→4（固定結構近乎不動）；BOSS_BAR_Y 跟新幾何對齊）
 - **M9.9**：連射切換 + 航母放飛機 ✅（2026-10-05，①射擊改手遊式連射：空白鍵/觸右半屏 toggle（按一次開、再按一次停），fireHeld 時每幀 tryFireMissile（冷卻中自動跳過）；HUD 顯示 FIRE●/FIRE○；②L4 航母定期放 diver（diver 從甲板朝玩家衝，正常 150 幀/狂暴 90 幀；bosses.js setCarrierSpawnCallback + enemies.js 註冊回呼））
+- **M9.10**：L5 門持續推進 ✅（2026-10-06，門是固定建築、飛機不能懸停→門不停在 z=80，持續朝玩家推進）
+- **M9.11**：subagent review 修正 ✅（2026-10-06，①門不可勝（0.1/幀 27s 接觸 vs PW0 需 75s 打死）→ 門 HP 150→70 + 推進 0.1→0.05（GATE 表進 config：speed 0.05、minZ 12，z160→minZ 約 49s，PW0 35s 可打死）；②門 z 下限 clamp minZ（不穿到背後變無法攻擊）；③島嶼回收仍放兩側 |x|≥28（原回收隨機 ±80 會漂進中央航道）；④空白鍵擋 e.repeat 防長按連切）
 - **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

@@ -26,7 +26,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
   if (e.key === 'Enter' && G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); }
   if (e.key === 'Enter' && (G.state === 'gameover' || G.state === 'victory')) { if (window.__restart) window.__restart(G.state === 'victory'); }
-  if (e.key === ' ' && G.state === 'playing' && !G.paused) G.fireHeld = !G.fireHeld; // 連射切換（手遊式：按一次開、再按一次停）
+  if (e.key === ' ' && G.state === 'playing' && !G.paused && !e.repeat) G.fireHeld = !G.fireHeld; // 連射切換（手遊式：按一次開、再按一次停；擋 auto-repeat 防長按連切）
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
   }
