@@ -45,6 +45,7 @@ M9.10 L5 門持續推進（2026-10-06）：門是固定建築、飛機不能懸�
 M9.11 subagent review 修正（2026-10-06）：①門不可勝（原 0.1/幀 27s 接觸 vs PW0 需 75s 打死）→ 門 HP 150→70 + 推進 0.1→0.05（GATE 表進 config：speed 0.05、minZ 12，z160→minZ 約 49s，PW0 35s 可打死）；②門 z 下限 clamp minZ（到航道邊緣停、繼續開火，不穿到背後變無法攻擊的 softlock）；③島嶼回收 bug（回收時重新隨機 ±80 會漂進中央航道）→ 回收仍放兩側 |x|≥28；④空白鍵長按 auto-repeat 高速切換連射 → 擋 e.repeat。
 M9.12 波次加密 + 飛彈傷害（2026-10-06）：①每關 5→6 波（boss 前多一波雜兵壓場，boss 改第 6 波登場；每關雜兵量 31~43 架遞增，全破共 ~207 架）；②飛彈單發火力 1→2（BULLET_DMG.base）；③遠距離傷害衰減（BULLET_DMG：140 距離內線性衰減 50%、下限 50%——近距 2 / 遠距 1，鼓勵逼近打、遠射不再無腦）。
 M9.13 瞄準收窄 + 冷卻縮短（2026-10-07）：①鎖定圓錐 ±55°→±45°（HOMING.lockConeCos 0.574→0.707，瞄準更精準、不亂鎖旁邊敵機）；②冷卻是計時（幀倒數、每幀 -1），PW0 30→24 幀（0.5s→0.4s）、cooldownPerLevel 4.8→4（PW3 0.26s→0.2s）。
+M9.14 失焦/切離直接凍結音訊（2026-10-07）：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的暫停偵測不執行→BGM 照播。修：input.js 失焦 handler（visibilitychange/pagehide/blur）直接調 pauseAudio()（不靠迴圈）；audio.js 加 getAudioState() debug hook；cdp.mjs eval 加 awaitPromise 修 async 回傳序列化問題。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 

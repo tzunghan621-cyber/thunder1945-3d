@@ -4,6 +4,7 @@
 //  觸控：左半屏浮動搖桿移動、右半屏發射；選單/暫停/GameOver 觸控即操作。
 // ============================================================
 import { G } from './game.js';
+import { pauseAudio } from './audio.js';
 
 // 測試模式：?test=1&debug=1 按 1-6 生成各型敵機（strafe/diver/weaver/sweeper/kamikaze/boss）
 const TEST_MODE = new URLSearchParams(location.search).has('test');
@@ -33,8 +34,11 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { G.keys[e.key] = false; });
 
-// 失焦/切離暫停
-function pauseOnHide() { if (G.state === 'playing' && !G.paused) G.paused = true; }
+// 失焦/切離暫停。直接調 pauseAudio()：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的
+// 暫停偵測不會執行，若不在此直接凍結 AudioContext，BGM 會照播。
+function pauseOnHide() {
+  if (G.state === 'playing' && !G.paused) { G.paused = true; pauseAudio(); }
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnHide(); });
 window.addEventListener('pagehide', pauseOnHide);
 window.addEventListener('blur', pauseOnHide);

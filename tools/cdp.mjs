@@ -105,7 +105,7 @@ async function main() {
         cdp.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }),
       cdpTouch: (type, points) =>
         cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }),
-      eval: async (expr) => (await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true })).result.value,
+      eval: async (expr) => (await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result.value,
       sleep: sleep,
     };
     // state helper

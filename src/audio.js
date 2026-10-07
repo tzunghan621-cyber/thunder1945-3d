@@ -166,3 +166,5 @@ export function pauseAudio() {
 export function resumeAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume();
 }
+// debug：讀 AudioContext 狀態（'running'/'suspended'/'no-ctx'）
+export function getAudioState() { return ctx ? ctx.state : 'no-ctx'; }
