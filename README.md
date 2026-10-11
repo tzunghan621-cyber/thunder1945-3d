@@ -46,6 +46,7 @@ M9.11 subagent review 修正（2026-10-06）：①門不可勝（原 0.1/幀 27s
 M9.12 波次加密 + 飛彈傷害（2026-10-06）：①每關 5→6 波（boss 前多一波雜兵壓場，boss 改第 6 波登場；每關雜兵量 31~43 架遞增，全破共 ~207 架）；②飛彈單發火力 1→2（BULLET_DMG.base）；③遠距離傷害衰減（BULLET_DMG：140 距離內線性衰減 50%、下限 50%——近距 2 / 遠距 1，鼓勵逼近打、遠射不再無腦）。
 M9.13 瞄準收窄 + 冷卻縮短（2026-10-07）：①鎖定圓錐 ±55°→±45°（HOMING.lockConeCos 0.574→0.707，瞄準更精準、不亂鎖旁邊敵機）；②冷卻是計時（幀倒數、每幀 -1），PW0 30→24 幀（0.5s→0.4s）、cooldownPerLevel 4.8→4（PW3 0.26s→0.2s）。
 M9.14 失焦/切離直接凍結音訊（2026-10-07）：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的暫停偵測不執行→BGM 照播。修：input.js 失焦 handler（visibilitychange/pagehide/blur）直接調 pauseAudio()（不靠迴圈）；audio.js 加 getAudioState() debug hook；cdp.mjs eval 加 awaitPromise 修 async 回傳序列化問題。
+M9.15 程式碼整理（2026-10-07）：清 dead code + 文件對齊——①config.js `ENEMIES.boss` 移除 4 個 dead fields（fireInterval/bulletSpeed/sineAmp/sineFreq，boss 行為全走 BOSS_MODES、通用 spawn 邏輯不讀）；②game.js 移除 dead `G.pSpeed`（定義但無讀取）；③config.js WAVE 註解 5 波→6 波（M9.12 漏改）；④README 結構段對齊實際檔案（移除不存在的 state.js/空 assets/、補 BULLET_DMG/GATE/ENEMY_BULLET 參數、補 verify-*.mjs）。冒煙測試確認遊戲正常（載入無錯/boss 生成 hp50 radius5/發射/移動）。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 
@@ -92,18 +93,16 @@ src/
   particles.js      # 爆炸粒子 + 命中火花（單一 object pool）
   input.js          # 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射）
   ui.js             # HUD + 選單/gameover overlay（DOM）
-  config.js         # 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/ENEMIES/ENEMY_MISSILE/BOSS_MODES/BOSS_ENRAGE/BOSS_NAMES/WAVE/LEVEL_NAMES/STORY/COMBO/POWERUP）
+  config.js         # 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/BULLET_DMG/ENEMIES/ENEMY_MISSILE/WAVE/ENEMY_BULLET/BOSS_MODES/GATE/BOSS_ENRAGE/LEVEL_NAMES/BOSS_NAMES/STORY/COMBO/POWERUP）
   game.js           # 共享狀態 G + storage helper
   waves.js          # 波次排程（讀 WAVE 腳本逐波生成）
   powerups.js       # 道具（掉落/飄移/拾取：power/shield/cooldown）
   environment.js    # 環境細化：海面波浪/天空穹頂/雲/島嶼植被/各關色調（M5）
   audio.js          # WebAudio SFX + 簡易 BGM（M5，純合成）
-  state.js          # 完整狀態機 + 存檔（規劃）
-assets/
-  models/           # GLTF 模型（M8，可選）
 tools/
-  cdp.mjs           # headless 自測 harness（SwiftShader + CDP）
+  cdp.mjs           # headless 自測 harness（SwiftShader + CDP，跑完殺 process tree）
   test_*.mjs        # CDP 測試腳本（swept/dodge/levels/boss/killpath）
+  verify-*.mjs      # 版本驗證腳本（verify-m911~m914）
 docs/
   GDD.md            # 遊戲設計文件
 ```

@@ -33,7 +33,6 @@ export const G = {
 
   // 玩家
   px: 0, py: 8, pz: PLAYER.z,   // 世界座標（pz 固定 0）
-  pSpeed: PLAYER.speed,
   pShootTimer: 0,   // 飛彈冷卻倒數
   pInvincible: 0,   // 無敵期倒數
 

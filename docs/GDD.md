@@ -152,4 +152,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M9.12**：波次加密 + 飛彈傷害 ✅（2026-10-06，①每關 5→6 波：boss 前多一波雜兵壓場、boss 改第 6 波登場（每關雜兵 31~43 架遞增、全破 ~207 架）；②飛彈單發 1→2（BULLET_DMG.base）；③遠距離傷害衰減（BULLET_DMG：140 距離內線性衰減 50%、下限 50%——近距 2 / 遠距 1，鼓勵逼近））
 - **M9.13**：瞄準收窄 + 冷卻縮短 ✅（2026-10-07，①鎖定圓錐 ±55°→±45°（lockConeCos 0.574→0.707，瞄準更精準、不亂鎖旁邊敵機）；②冷卻是計時（幀倒數），PW0 30→24 幀（0.5s→0.4s）、cooldownPerLevel 4.8→4（PW3 0.26s→0.2s））
 - **M9.14**：失焦/切離直接凍結音訊 ✅（2026-10-07，切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的暫停偵測不會執行→BGM 照播。修：input.js 失焦 handler 直接調 pauseAudio()（不靠迴圈）；audio.js 加 getAudioState() debug hook；cdp.mjs eval 加 awaitPromise 修 async 回傳序列化問題）
+- **M9.15**：程式碼整理 ✅（2026-10-07，清 dead code + 文件對齊：①config.js `ENEMIES.boss` 移除 4 個 dead fields（fireInterval/bulletSpeed/sineAmp/sineFreq，boss 行為全走 BOSS_MODES）；②game.js 移除 dead `G.pSpeed`；③config.js WAVE 註解 5→6 波（M9.12 漏改）；④README 結構段對齊實際檔案（移除不存在的 state.js/空 assets/、補 BULLET_DMG/GATE/ENEMY_BULLET 參數、補 verify-*.mjs））
 - **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

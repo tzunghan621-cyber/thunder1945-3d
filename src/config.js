@@ -113,17 +113,15 @@ export const ENEMIES = {
     xRange: 12,
   },
   boss: {
+    // 注意：boss 血量/移動/發射/狂暴全走 BOSS_MODES（依關卡），這裡只有
+    // spawnEnemy 通用邏輯需要的生成參數（hp/score 會被 initBoss 依關卡覆蓋）。
     hp: 50,
     score: 2000,
-    speed: 0.3,
-    hitboxRadius: 3.0,
+    speed: 0.3,          // 推進速度（推到 z=80 停；門 L5 走 GATE）
+    hitboxRadius: 3.0,   // 初始碰撞盒（initBoss 依關卡覆蓋成 bossHitbox）
     spawnZ: 160,
     despawnZ: -999,      // boss 不 despawn
     xRange: 0,
-    fireInterval: 45,    // 每 45 幀（0.75s）發一發
-    bulletSpeed: 4,
-    sineAmp: 12,         // 橫向 sine 振幅
-    sineFreq: 0.02,
   },
   // ---- 近未來新增（曙光合眾國）----
   drone: {
@@ -187,7 +185,7 @@ export const ENEMY_MISSILE = {
   radius: 0.5,
 };
 
-// 波次（6 關）。每關 5 波（前 4 波雜兵 + 第 5 波 boss）。
+// 波次（6 關）。每關 6 波（前 5 波雜兵 + 第 6 波 boss；M9.12 起 boss 前多一波壓場）。
 // 事件：{ t: 相對波次開始的幀, type: 敵機型, x: 生成 x（可選）, y: 生成 y（可選） }
 // 波間歇：WAVE.gap（幀）。
 // 敵機配置依關卡主題：L1-2 外海/風暴（drone/missile）、L3-4 港口/城市（gunship/turret）、L5-6 要塞（全型混戰）。
