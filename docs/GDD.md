@@ -60,6 +60,7 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - boss 大型（6 關各異模式）
 - 皆與玩家機碰撞（sphere-sphere）
 - 數據驅動：`config.js` 的 `ENEMIES` 定義 HP/分數/行為，`enemies.js` 解譯 3D 軌跡與射擊
+- HP 隨關卡遞增（M9.16 `ENEMY_HP_SCALE`：L1 ×1.0→L6 ×2.0、每關 +0.2，後期敵機變硬；boss 除外）
 - boss 依關卡用 `BOSS_MODES` 表（血量/移動 sine/figure8/circle、發子彈 single/spread/burst/ring）；**6 關各異幾何 + 行為折在 `bosses.js`**（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心），enemies.js 的 type==='boss' delegate 過去
 
 ## 關卡系統（6 關：外海→風暴→港口→城市→天穹要塞）
@@ -153,4 +154,5 @@ Storm Strike（風暴突擊）。現代空軍/近未來風格 3D 射擊，機體
 - **M9.13**：瞄準收窄 + 冷卻縮短 ✅（2026-10-07，①鎖定圓錐 ±55°→±45°（lockConeCos 0.574→0.707，瞄準更精準、不亂鎖旁邊敵機）；②冷卻是計時（幀倒數），PW0 30→24 幀（0.5s→0.4s）、cooldownPerLevel 4.8→4（PW3 0.26s→0.2s））
 - **M9.14**：失焦/切離直接凍結音訊 ✅（2026-10-07，切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的暫停偵測不會執行→BGM 照播。修：input.js 失焦 handler 直接調 pauseAudio()（不靠迴圈）；audio.js 加 getAudioState() debug hook；cdp.mjs eval 加 awaitPromise 修 async 回傳序列化問題）
 - **M9.15**：程式碼整理 ✅（2026-10-07，清 dead code + 文件對齊：①config.js `ENEMIES.boss` 移除 4 個 dead fields（fireInterval/bulletSpeed/sineAmp/sineFreq，boss 行為全走 BOSS_MODES）；②game.js 移除 dead `G.pSpeed`；③config.js WAVE 註解 5→6 波（M9.12 漏改）；④README 結構段對齊實際檔案（移除不存在的 state.js/空 assets/、補 BULLET_DMG/GATE/ENEMY_BULLET 參數、補 verify-*.mjs））
+- **M9.16**：後期敵機血量上調 ✅（2026-10-07，火力吃滿清敵太快（PW3 近距 DPS 40、基礎型 1 發死）：①敵機血量上調（strafe/diver/weaver 2→3、sweeper/kamikaze/drone 1→2、missile 3→4、gunship 8→12、turret 6→10）；②血量隨關卡遞增（ENEMY_HP_SCALE：L1 ×1.0→L6 ×2.0、每關 +0.2，後期敵機變硬；boss 不適用）；③drone 群 3→4 架）
 - **M8**：GLTF 模型替換（可選，美化；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）

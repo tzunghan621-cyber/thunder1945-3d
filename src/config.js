@@ -61,7 +61,7 @@ export const BULLET_DMG = {
 // 敵機（10 種：基礎 strafe/diver/weaver/sweeper/kamikaze + 近未來 drone/missile/gunship/turret + boss 大型）。
 export const ENEMIES = {
   strafe: {
-    hp: 2,
+    hp: 3,
     score: 100,
     speed: 0.5,          // 朝 -z 推進速度（world units / frame）
     hitboxRadius: 1.0,
@@ -71,7 +71,7 @@ export const ENEMIES = {
     xRange: 16,
   },
   diver: {
-    hp: 2,
+    hp: 3,
     score: 200,
     speed: 1.8,          // 衝鋒速度（直線飛，快但有預警可閃）
     hitboxRadius: 0.9,
@@ -81,7 +81,7 @@ export const ENEMIES = {
     xRange: 16,
   },
   weaver: {
-    hp: 2,
+    hp: 3,
     score: 150,
     speed: 0.7,
     hitboxRadius: 1.0,
@@ -93,7 +93,7 @@ export const ENEMIES = {
     weaveFreq: 0.05,
   },
   sweeper: {
-    hp: 1,
+    hp: 2,
     score: 80,
     speed: 2.0,          // 橫掃速度（x 方向）
     hitboxRadius: 0.8,
@@ -103,7 +103,7 @@ export const ENEMIES = {
     xRange: 24,
   },
   kamikaze: {
-    hp: 1,
+    hp: 2,
     score: 120,
     speed: 3.0,          // 快速直線衝
     hitboxRadius: 0.7,
@@ -125,7 +125,7 @@ export const ENEMIES = {
   },
   // ---- 近未來新增（曙光合眾國）----
   drone: {
-    hp: 1,
+    hp: 2,
     score: 60,
     speed: 1.4,          // 快
     hitboxRadius: 0.5,
@@ -133,10 +133,10 @@ export const ENEMIES = {
     spawnZSpread: 40,
     despawnZ: -40,
     xRange: 14,
-    swarmCount: 3,       // 群生成數量（V 字）
+    swarmCount: 4,       // 群生成數量（V 字；M9.16 3→4）
   },
   missile: {
-    hp: 3,
+    hp: 4,
     score: 300,
     speed: 0.6,
     hitboxRadius: 1.2,
@@ -147,7 +147,7 @@ export const ENEMIES = {
     fireInterval: 90,    // 每 90 幀（1.5s）發一發導引飛彈
   },
   gunship: {
-    hp: 8,
+    hp: 12,
     score: 500,
     speed: 0.35,         // 慢
     hitboxRadius: 2.0,
@@ -161,7 +161,7 @@ export const ENEMIES = {
     bulletSpeed: 3.5,
   },
   turret: {
-    hp: 6,
+    hp: 10,
     score: 400,
     speed: 0,            // 固定不推進
     hitboxRadius: 1.5,
@@ -174,6 +174,10 @@ export const ENEMIES = {
     bulletSpeed: 4.5,
   },
 };
+
+// 敵機血量關卡遞增（M9.16）：L1 ×1.0 → L6 ×2.0（每關 +0.2），後期敵機變硬、
+// 防「火力吃滿清場太快」。boss 不適用（BOSS_MODES 各關獨立 HP）。
+export const ENEMY_HP_SCALE = { base: 1.0, perLevel: 0.2 };
 
 // 敵方導引飛彈（missile 戰機發，朝玩家導引、可閃避）。
 export const ENEMY_MISSILE = {

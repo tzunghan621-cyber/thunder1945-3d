@@ -8,7 +8,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
-import { ENEMIES, ENEMY_MISSILE, COMBO, WORLD } from './config.js';
+import { ENEMIES, ENEMY_MISSILE, COMBO, WORLD, ENEMY_HP_SCALE } from './config.js';
 import { scene } from './three-setup.js';
 import { maybeDrop } from './powerups.js';
 import { spawnExplosion } from './particles.js';
@@ -241,7 +241,8 @@ export function spawnEnemy(type, opts = {}) {
     pos: new THREE.Vector3(x, y, z),
     baseX: x,
     phase: Math.random() * Math.PI * 2,
-    hp: s.hp,
+    // 血量隨關卡遞增（L1 ×1.0 → L6 ×2.0）；boss 排除（initBoss 依關卡設 HP）
+    hp: type === 'boss' ? s.hp : Math.ceil(s.hp * (ENEMY_HP_SCALE.base + (G.level - 1) * ENEMY_HP_SCALE.perLevel)),
     radius: s.hitboxRadius,
     score: s.score,
   };

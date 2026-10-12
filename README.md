@@ -47,6 +47,7 @@ M9.12 波次加密 + 飛彈傷害（2026-10-06）：①每關 5→6 波（boss �
 M9.13 瞄準收窄 + 冷卻縮短（2026-10-07）：①鎖定圓錐 ±55°→±45°（HOMING.lockConeCos 0.574→0.707，瞄準更精準、不亂鎖旁邊敵機）；②冷卻是計時（幀倒數、每幀 -1），PW0 30→24 幀（0.5s→0.4s）、cooldownPerLevel 4.8→4（PW3 0.26s→0.2s）。
 M9.14 失焦/切離直接凍結音訊（2026-10-07）：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的暫停偵測不執行→BGM 照播。修：input.js 失焦 handler（visibilitychange/pagehide/blur）直接調 pauseAudio()（不靠迴圈）；audio.js 加 getAudioState() debug hook；cdp.mjs eval 加 awaitPromise 修 async 回傳序列化問題。
 M9.15 程式碼整理（2026-10-07）：清 dead code + 文件對齊——①config.js `ENEMIES.boss` 移除 4 個 dead fields（fireInterval/bulletSpeed/sineAmp/sineFreq，boss 行為全走 BOSS_MODES、通用 spawn 邏輯不讀）；②game.js 移除 dead `G.pSpeed`（定義但無讀取）；③config.js WAVE 註解 5 波→6 波（M9.12 漏改）；④README 結構段對齊實際檔案（移除不存在的 state.js/空 assets/、補 BULLET_DMG/GATE/ENEMY_BULLET 參數、補 verify-*.mjs）。冒煙測試確認遊戲正常（載入無錯/boss 生成 hp50 radius5/發射/移動）。
+M9.16 後期敵機血量上調（2026-10-07）：火力吃滿（PW3 近距 DPS 40）清敵太快（基礎型 1 發死）。修：①敵機血量上調（strafe/diver/weaver 2→3、sweeper/kamikaze/drone 1→2、missile 3→4、gunship 8→12、turret 6→10）；②血量隨關卡遞增 ENEMY_HP_SCALE（L1 ×1.0→L6 ×2.0，每關 +0.2，後期敵機變硬；boss 不適用）；③drone 群 3→4 架。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 
