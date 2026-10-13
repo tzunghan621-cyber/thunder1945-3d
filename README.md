@@ -49,6 +49,7 @@ M9.14 失焦/切離直接凍結音訊（2026-10-07）：切離/收掉瀏覽器�
 M9.15 程式碼整理（2026-10-07）：清 dead code + 文件對齊——①config.js `ENEMIES.boss` 移除 4 個 dead fields（fireInterval/bulletSpeed/sineAmp/sineFreq，boss 行為全走 BOSS_MODES、通用 spawn 邏輯不讀）；②game.js 移除 dead `G.pSpeed`（定義但無讀取）；③config.js WAVE 註解 5 波→6 波（M9.12 漏改）；④README 結構段對齊實際檔案（移除不存在的 state.js/空 assets/、補 BULLET_DMG/GATE/ENEMY_BULLET 參數、補 verify-*.mjs）。冒煙測試確認遊戲正常（載入無錯/boss 生成 hp50 radius5/發射/移動）。
 M9.16 後期敵機血量上調（2026-10-07）：火力吃滿（PW3 近距 DPS 40）清敵太快（基礎型 1 發死）。修：①敵機血量上調（strafe/diver/weaver 2→3、sweeper/kamikaze/drone 1→2、missile 3→4、gunship 8→12、turret 6→10）；②血量隨關卡遞增 ENEMY_HP_SCALE（L1 ×1.0→L6 ×2.0，每關 +0.2，後期敵機變硬；boss 不適用）；③drone 群 3→4 架。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
+M10 玩法重構（2026-10-13）：診斷——原本是 2D 縱向射擊搬進 3D 鏡頭，「連射 toggle + 自動鎖最近敵機」讓射擊零技術、只剩閃避，M9.x 的數值調整多在補這個洞。改動：①**雙武器**——機砲常駐自動射擊、直線飛（開飛機對準 = 瞄準，Star Fox 式雙準星）+ **鎖定齊射**（按住空白鍵/右半屏，±10° 準星圈掃過的敵機依序鎖定，同目標最多鎖到致死所需發數；放開齊射，同齊射第 n 架擊落分數 ×n）；②**翻滾閃避**（Shift/右半屏輕點，26 幀無敵 + 衝刺，冷卻 1.5s）；③**boss 弱點**（每關 2~4 個 pod 對齊砲塔/雷達/引擎/彈射器；弱點在時核心只吃 20% 且不可鎖；打掉必掉火力；航母彈射器全毀停止放飛機；L6 環砲公轉）+ boss 放大 1.6 倍；④**海面影子景深提示**（衝撞路線上變紅）；⑤代價——被擊落火力 -1、接關分數歸零；道具改漂來 + 近距吸附；移除不成立的「遠距衰減」；敵機血量成長減半。bug：**波次只看事件發完就推進（6 波 + boss 約 15 秒全疊上場）→ 等該波敵機離場**；扇形彈在正前方疊成一發；burstGap 從未被讀；導引 lerp(k·dt) 在 <47fps 外插打不中；敵彈 swept 用 pos−vel；敵機移除未 dispose。架構：`events.js` 事件匯流排。測試：`verify-m10.mjs`（7 項 assert、失敗 exit 1）、`autopilot.js` bot + `balance-bosses.mjs`/`balance-run.mjs` 量化平衡。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 
 ## 架構原則
@@ -85,25 +86,30 @@ index.html          # 入口薄殼（importmap three@0.186.1）
 src/
   main.js           # 遊戲迴圈 + chase cam + 狀態切換 + 重開
   three-setup.js    # renderer/scene/燈光/海面/島嶼
-  player.js         # 玩家機模型 + 移動 + 飛彈發射 + 冷卻/無敵
+  player.js         # 玩家機模型 + 移動 + 翻滾閃避 + 受擊回饋/無敵
   enemies.js        # 敵機模型 + 生成/推進/despawn + 敵方導引飛彈池
   bosses.js         # boss 獨立模組：6 關各異幾何（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心）+ 行為（移動/發射/狂暴/血條）
-  enemyBullets.js   # 敵機子彈 object pool + fireSingle（gunship/turret/boss 共用）
-  bullets.js        # 玩家導引飛彈 object pool + 鎖定 reticle + 拖尾帶
-  collisions.js     # 球碰撞（子彈 vs 敵機 swept、玩家 vs 敵機/導引飛彈）
+  enemyBullets.js   # 敵機子彈 object pool + fireSingle/fireFan（正交基底扇形）
+  bullets.js        # 鎖定齊射：鎖定累積/放開齊射 + 導引飛彈 pool + 鎖定 reticle + 拖尾帶
+  gun.js            # 機砲：常駐自動射擊、InstancedMesh 彈體 + 雙準星/鎖定範圍圈
+  shadows.js        # 海面影子（InstancedMesh 景深提示，衝撞路線變紅）
+  events.js         # 事件匯流排（邏輯 emit、表現層 on）
+  collisions.js     # 球碰撞（機砲/飛彈/敵彈全 swept、boss 裝甲減傷、玩家 vs 敵機/島嶼/道具）
   particles.js      # 爆炸粒子 + 命中火花（單一 object pool）
-  input.js          # 鍵盤 + 觸控（左半屏搖桿 / 右半屏發射）
+  input.js          # 鍵盤 + 觸控（左半屏搖桿 / 右半屏按住鎖定・輕點翻滾）
   ui.js             # HUD + 選單/gameover overlay（DOM）
-  config.js         # 所有可調參數（PLAYER/HOMING/CAMERA/WORLD/BULLET/BULLET_DMG/ENEMIES/ENEMY_MISSILE/WAVE/ENEMY_BULLET/BOSS_MODES/GATE/BOSS_ENRAGE/LEVEL_NAMES/BOSS_NAMES/STORY/COMBO/POWERUP）
+  config.js         # 所有可調參數（PLAYER/GUN/LOCK/HOMING/ROLL/CAMERA/WORLD/BULLET/ENEMIES/ENEMY_MISSILE/WAVE/ENEMY_BULLET/BOSS_MODES/GATE/BOSS_ARMOR/BOSS_ENRAGE/LEVEL_NAMES/BOSS_NAMES/STORY/COMBO/POWERUP/CONTINUE）
   game.js           # 共享狀態 G + storage helper
   waves.js          # 波次排程（讀 WAVE 腳本逐波生成）
-  powerups.js       # 道具（掉落/飄移/拾取：power/shield/cooldown）
+  powerups.js       # 道具（掉落/漂移 + 近距吸附/拾取：power/shield/rapid）
   environment.js    # 環境細化：海面波浪/天空穹頂/雲/島嶼植被/各關色調（M5）
   audio.js          # WebAudio SFX + 簡易 BGM（M5，純合成）
 tools/
   cdp.mjs           # headless 自測 harness（SwiftShader + CDP，跑完殺 process tree）
   test_*.mjs        # CDP 測試腳本（swept/dodge/levels/boss/killpath）
-  verify-*.mjs      # 版本驗證腳本（verify-m911~m914）
+  verify-*.mjs      # 版本驗證腳本（verify-m911~m916；verify-m10 有 assert，失敗 exit 1）
+  autopilot.js      # 規則型 bot（頁面注入，走真人輸入路徑），平衡測試用
+  balance-*.mjs     # bot 打 6 關 boss / 全破一輪，量時長與掉命
 docs/
   GDD.md            # 遊戲設計文件
 ```

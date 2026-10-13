@@ -3,17 +3,17 @@
 //  鍵盤：WASD/方向鍵移動、空白鍵（或 J）按住鎖定/放開齊射、Shift（或 K）翻滾、
 //        Enter 開始/重開、P/Esc 暫停。機砲常駐自動射擊。
 //  觸控：左半屏浮動搖桿移動；右半屏按住 = 鎖定、放開 = 齊射；
-//        右半屏輕點（< TAP_MS）= 翻滾（期間順手鎖到的取消，不齊射）。選單/暫停/GameOver 觸控即操作。
+//        右半屏輕點（< INPUT.tapMs）= 翻滾（期間順手鎖到的取消，不齊射）。選單/暫停/GameOver 觸控即操作。
 // ============================================================
 import { G } from './game.js';
 import { pauseAudio } from './audio.js';
+import { INPUT } from './config.js';
 
 // 測試模式：?test=1&debug=1 按 1-6 生成各型敵機（strafe/diver/weaver/sweeper/kamikaze/boss）
 const TEST_MODE = new URLSearchParams(location.search).has('test');
 const TEST_TYPES = ['strafe', 'diver', 'weaver', 'sweeper', 'kamikaze', 'boss'];
 
-const JOY_RADIUS = 60; // 觸控搖桿半徑（px）
-const TAP_MS = 180;    // 右半屏輕點判定（短於此 = 翻滾）
+const JOY_RADIUS = INPUT.joyRadius;
 
 // ---- 輸入 flag（遊戲邏輯每幀讀）----
 // G.lockHeld：鎖定鍵按住中（bullets.js updateLock 讀，放開即齊射）
@@ -77,7 +77,7 @@ canvas.addEventListener('touchstart', e => {
     } else if (_lockTouch.id === null) {
       // 右半屏：按住 = 鎖定（放開齊射）；輕點 = 翻滾（touchend 判定）
       _lockTouch.id = t.identifier;
-      _lockTouch.t0 = performance.now();
+      _lockTouch.t0 = e.timeStamp; // 用事件產生時間（主執行緒忙時事件會排隊，performance.now() 會把輕點量成長按）
       G.lockHeld = true;
     }
   }
@@ -101,7 +101,7 @@ canvas.addEventListener('touchend', e => {
       G.joy.active = false; G.joy.id = null; G.joy.dx = 0; G.joy.dy = 0;
     }
     if (t.identifier === _lockTouch.id) {
-      if (performance.now() - _lockTouch.t0 < TAP_MS) {
+      if (e.timeStamp - _lockTouch.t0 < INPUT.tapMs) {
         G.locks.length = 0; // 輕點的意圖是翻滾：丟掉這 0.18s 內順手鎖到的，不齊射
         G.rollQueued = true;
       }

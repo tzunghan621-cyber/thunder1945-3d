@@ -38,6 +38,7 @@ export const G = {
   rollT: 0,         // 翻滾剩餘幀（>0 = 翻滾中）
   rollInv: 0,       // 翻滾無敵剩餘幀
   rollCd: 0,        // 翻滾冷卻倒數
+  rollCount: 0,     // 累計翻滾次數（統計 / 測試用）
   gunTimer: 0,      // 機砲射擊倒數
   lockReload: 0,    // 齊射重新裝填倒數
 

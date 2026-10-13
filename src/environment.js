@@ -235,6 +235,13 @@ function buildPropMesh(type) {
 }
 
 let props = [];
+// 高大實體道具（建築/塔/礁石…）只放航道兩側：玩家活動 x ±30，放進航道會擋住前方敵機/boss，
+// 而且道具沒有碰撞，飛機直接穿樓。矮的/可穿越的（浮標、懸浮環、核心）不限。
+const IN_LANE_OK = new Set(['buoy', 'ring', 'core']);
+function propX(type) {
+  if (IN_LANE_OK.has(type)) return (Math.random() - 0.5) * 120;
+  return (Math.random() < 0.5 ? -1 : 1) * (36 + Math.random() * 34);
+}
 function clearProps() {
   for (const p of props) scene.remove(p.mesh);
   props = [];
@@ -243,7 +250,7 @@ function buildProps(level) {
   for (const cfg of (LEVEL_PROPS[level - 1] || [])) {
     for (let i = 0; i < cfg.count; i++) {
       const mesh = buildPropMesh(cfg.type);
-      mesh.position.set((Math.random() - 0.5) * 120, 0, -40 + Math.random() * 240);
+      mesh.position.set(propX(cfg.type), 0, -40 + Math.random() * 240);
       scene.add(mesh);
       props.push({ type: cfg.type, mesh, bob: Math.random() * Math.PI * 2 });
     }
@@ -334,7 +341,7 @@ export function updateEnvironment(dt) {
     }
     if (p.mesh.position.z < -60) {
       p.mesh.position.z = 200 + Math.random() * 60;
-      p.mesh.position.x = (Math.random() - 0.5) * 120;
+      p.mesh.position.x = propX(p.type);
     }
   }
   // 雨（L2）

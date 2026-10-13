@@ -76,6 +76,22 @@ export async function run(api) {
      ${wait(30)} return { x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(1) };`,
     v => v.x === 20 && v.z < 60);
 
+  // 8) 觸控：右半屏輕點 = 翻滾；按住 = 鎖定、放開 = 齊射（真的派 CDP touch 事件，走 input.js）
+  const W = await ev(`return innerWidth;`), H = await ev(`return innerHeight;`);
+  const pt = [{ x: Math.round(W * 0.8), y: Math.round(H * 0.5), id: 1 }];
+  // headless 軟體渲染下 CDP 派送的觸控間隔可達數秒，做不出真正的 180ms 輕點 → 測試時放寬門檻，只驗證程式路徑
+  const rc0 = await ev(`${clear} __G.rollCd=0; __G.gunTimer=1e9; window.__tap0=__config.INPUT.tapMs; __config.INPUT.tapMs=1e6; return __G.rollCount;`);
+  await api.cdpTouch('touchStart', pt); await api.sleep(60); await api.cdpTouch('touchEnd', []);
+  // headless 幀率低，翻滾/冷卻可能在 eval 往返間就跑完 → 看累計次數
+  await test('觸控輕點右半屏 → 翻滾', `${wait(3)} return { rolls: __G.rollCount - ${rc0}, locks: __G.locks.length };`, v => v.rolls === 1 && v.locks === 0);
+  await ev(`${clear} __config.INPUT.tapMs=0; __G.lockReload=0; for (const x of [-2,2]) { const e=__spawnEnemy('strafe',{x,y:8,z:70}); e.hp=2; } return 1;`);
+  await api.cdpTouch('touchStart', pt);
+  await test('觸控按住右半屏 → 鎖定', `${wait(30)} return { held: __G.lockHeld, locks: __G.locks.length };`, v => v.held && v.locks === 2);
+  await api.cdpTouch('touchEnd', []);
+  // 飛彈幾幀就命中消失、裝填也可能在 eval 往返間跑完 → 看鎖定的兩架是否被擊落（機砲已停）
+  await test('觸控放開 → 齊射擊落', `${wait(30)} const left=__G.enemies.filter(e=>e.type==='strafe').length; __G.gunTimer=0; return { left, held: __G.lockHeld };`, v => !v.held && v.left === 0);
+  await ev(`__config.INPUT.tapMs=window.__tap0; return 1;`);
+
   const fails = results.filter(r => !r.ok);
   const errs = api.errors();
   console.log(`\n${results.length - fails.length}/${results.length} PASS, console errors: ${errs.length}`);

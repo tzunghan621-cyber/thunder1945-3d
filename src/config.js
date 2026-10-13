@@ -46,6 +46,12 @@ export const LOCK = {
   reticleZ: 70,             // 鎖定範圍圈顯示距離（圈半徑 = tan(圓錐) × 距離）
 };
 
+// 輸入（觸控）。
+export const INPUT = {
+  joyRadius: 60,   // 觸控搖桿半徑（px）
+  tapMs: 180,      // 右半屏輕點判定（touchstart→touchend 短於此 = 翻滾，以事件 timeStamp 計）
+};
+
 // 導引飛彈飛行（轉向率；鎖定規則見 LOCK）。
 export const HOMING = {
   turnRate: 0.78,      // 導引轉向率（每幀 lerp 係數）
@@ -568,15 +574,15 @@ export const BOSS_MODES = {
   1: { hp: 180, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
   2: { hp: 220, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
   3: { hp: 260, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } },
-  4: { hp: 320, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
-  5: { hp: 240, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
+  4: { hp: 420, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
+  5: { hp: 450, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
   6: { hp: 450, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
 };
 
 // L5 要塞門：固定建築持續朝玩家推進（飛機不能懸停，門會逼過來）。
 // 到 minZ 停在航道邊緣（純 DPS 賽，不會穿到背後變無法攻擊）。
 export const GATE = {
-  speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s；砲塔 2×30 + 核心 240，PW1 有效 DPS ~12 → ~25s）
+  speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s；砲塔 2×45 + 核心 450，bot PW3 實測約 25s）
   minZ: 12,      // 推進下限（到航道邊緣就停，繼續開火）
 };
 

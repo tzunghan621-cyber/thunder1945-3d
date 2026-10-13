@@ -73,6 +73,7 @@ export function updatePlayer(dt) {
       G.rollT = ROLL.duration;
       G.rollInv = ROLL.iframes;
       G.rollCd = ROLL.cooldown;
+      G.rollCount++;
       _dash.x = mv.x * ROLL.impulse;
       _dash.y = mv.y * ROLL.impulse;
       _rollDir = mv.x > 0 ? 1 : -1; // 世界 +x = 螢幕左 → 往左滾

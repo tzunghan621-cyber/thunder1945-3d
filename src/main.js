@@ -264,6 +264,7 @@ async function init() {
     window.__player = player;
     const bl = await import('./bullets.js');
     window.__findLock = bl.findLockTarget;
+    window.__config = await import('./config.js');
     window.__resetWaves = resetWaves;
     window.__jumpWave = debugJumpWave;
     window.__setEnvLevel = setEnvironmentLevel;
