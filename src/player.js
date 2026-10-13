@@ -6,10 +6,10 @@
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
-import { PLAYER } from './config.js';
+import { PLAYER, ROLL } from './config.js';
 import { getMoveVector } from './input.js';
 import { scene } from './three-setup.js';
-import { fireBullet, clearVolleyLocks } from './bullets.js';
+import { emit } from './events.js';
 
 // ---- 程序化幾何：二戰戰機（fuselage + 機翼 + 尾翼），朝 +z（前方）----
 function buildFighter() {
@@ -58,21 +58,39 @@ export const player = {
 const _vel = { x: 0, y: 0 };
 // 擊退位移（受擊時朝離開擊點方向推、快速衰減；獨立於 _vel，避免被慣性放大漂移）
 const _knock = { x: 0, y: 0 };
+// 翻滾衝刺（同 _knock：獨立位移、指數衰減）
+const _dash = { x: 0, y: 0 };
+let _rollDir = 1; // 翻滾轉向（跟衝刺方向一致）
 
 /** 讀輸入並移動玩家機（x/y 平面，z 固定）。dt 為幀單位。
  *  慣性：速度朝「輸入方向×最大速度」lerp，模擬飛機加速/減速/ banking。 */
 export function updatePlayer(dt) {
   const mv = getMoveVector();
+  // 翻滾：冷卻好了才接受請求；朝輸入方向衝刺（無輸入 = 原地翻滾，只有無敵）
+  if (G.rollQueued) {
+    G.rollQueued = false;
+    if (G.rollCd <= 0 && G.rollT <= 0) {
+      G.rollT = ROLL.duration;
+      G.rollInv = ROLL.iframes;
+      G.rollCd = ROLL.cooldown;
+      _dash.x = mv.x * ROLL.impulse;
+      _dash.y = mv.y * ROLL.impulse;
+      _rollDir = mv.x > 0 ? 1 : -1; // 世界 +x = 螢幕左 → 往左滾
+      emit('roll');
+    }
+  }
   const tx = mv.x * PLAYER.speed;
   const ty = mv.y * PLAYER.speed;
   const k = 1 - Math.pow(1 - PLAYER.inertia, dt); // 幀率無關的 lerp 係數
   _vel.x += (tx - _vel.x) * k;
   _vel.y += (ty - _vel.y) * k;
-  player.pos.x += _vel.x * dt + _knock.x * dt;
-  player.pos.y += _vel.y * dt + _knock.y * dt;
+  player.pos.x += (_vel.x + _knock.x + _dash.x) * dt;
+  player.pos.y += (_vel.y + _knock.y + _dash.y) * dt;
   // 擊退快速衰減（~0.3s 消失）
   const kd = Math.pow(0.85, dt);
   _knock.x *= kd; _knock.y *= kd;
+  const dd = Math.pow(ROLL.decay, dt);
+  _dash.x *= dd; _dash.y *= dd;
   player.pos.x = Math.max(PLAYER.bounds.xMin, Math.min(PLAYER.bounds.xMax, player.pos.x));
   player.pos.y = Math.max(PLAYER.bounds.yMin, Math.min(PLAYER.bounds.yMax, player.pos.y));
   player.pos.z = PLAYER.z; // 鎖 z
@@ -82,48 +100,24 @@ export function updatePlayer(dt) {
 
   // 視覺模型跟隨 + banking（移動時機身傾斜，飛機感）
   playerModel.group.position.copy(player.pos);
-  playerModel.group.rotation.z = -_vel.x * 0.35; // 左移右傾
+  // 翻滾：一圈 2π，ease-out（前段快、收尾慢）
+  const rollAng = G.rollT > 0 ? (1 - Math.pow(G.rollT / ROLL.duration, 2)) * Math.PI * 2 * -_rollDir : 0;
+  playerModel.group.rotation.z = -_vel.x * 0.35 + rollAng; // 左移右傾
   playerModel.group.rotation.x = _vel.y * 0.25;  // 上升機頭微抬
 }
 
-// ---- 射擊（飛彈式：手動發射 + 冷卻 + 多發時間差隊列）----
-// 觸發來源：空白鍵 / 觸控右半屏。冷卻中不發。
-// 多發時每發隔 4 幀（時間差，不疊一起）+ 每發鎖不同目標（bullets._volleyLocks）。
-const VOLLEY_GAP = 4; // 發射間隔（幀）
-let _volley = { left: 0, timer: 0 };
-
-export function tryFireMissile() {
-  if (G.pShootTimer > 0) return false;
-  clearVolleyLocks();
-  _volley.left = 1 + G.powerLevel; // 火力等級 → 1/2/3/4 發
-  _volley.timer = 0;
-  // 冷卻：base - 火力等級*每級減少；cooldownBuff 期間再減半
-  let cd = PLAYER.missileCooldown - G.powerLevel * PLAYER.cooldownPerLevel;
-  if (G.cooldownBuff > 0) cd *= 0.5;
-  G.pShootTimer = Math.max(0.2, cd);
-  return true;
-}
-
-/** 每幀：冷卻倒數 + 發射隊列 + 無敵閃爍。dt 為幀單位。 */
+/** 每幀：翻滾/buff 倒數 + 受擊紅閃 + 無敵閃爍。dt 為幀單位。 */
 export function updatePlayerTimers(dt) {
-  if (G.pShootTimer > 0) G.pShootTimer -= dt;
-  if (G.cooldownBuff > 0) G.cooldownBuff -= dt;
+  if (G.rollT > 0) G.rollT -= dt;
+  if (G.rollInv > 0) G.rollInv -= dt;
+  if (G.rollCd > 0) G.rollCd -= dt;
+  if (G.rapidBuff > 0) G.rapidBuff -= dt;
   // 受擊紅閃（機身材質疊紅，衰減回原色）
   if (_hitFlash > 0) {
     _hitFlash -= dt;
     const t = Math.max(0, _hitFlash / 12);
     for (const { mat, orig } of _bodyMats) mat.color.copy(orig).lerp(_hitRed, t * 0.8);
     if (_hitFlash <= 0) for (const { mat, orig } of _bodyMats) mat.color.copy(orig);
-  }
-  // 發射隊列：時間差逐發（x 偏移左右分佈）
-  if (_volley.left > 0) {
-    _volley.timer -= dt;
-    if (_volley.timer <= 0) {
-      const off = (1 - _volley.left) * 0.6; // 單側散開：4發 -1.8,-1.2,-0.6,0（left 遞減）
-      fireBullet(off);
-      _volley.left--;
-      _volley.timer = VOLLEY_GAP;
-    }
   }
   if (G.pInvincible > 0) {
     G.pInvincible -= dt;
@@ -154,8 +148,8 @@ export function resetPlayer() {
   playerModel.group.rotation.set(0, 0, 0);
   _vel.x = 0; _vel.y = 0;
   _knock.x = 0; _knock.y = 0;
-  _volley.left = 0;
-  _volley.timer = 0;
+  _dash.x = 0; _dash.y = 0;
+  G.rollT = 0; G.rollInv = 0; G.rollCd = 0; G.rollQueued = false;
   _hitFlash = 0;
   for (const { mat, orig } of _bodyMats) mat.color.copy(orig);
 }

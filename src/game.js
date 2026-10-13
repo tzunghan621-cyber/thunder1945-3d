@@ -26,6 +26,7 @@ export const G = {
   enrageCount: 0,  // 累計 boss 狂暴觸發數（特效偵測增量用）
   lives: 3,
   level: 1,
+  waveTag: 0,      // 目前波次標記（waves.js）
   time: 0,        // 已流逝幀（60fps 幀單位，驅動動畫）
   lastTime: 0,
   dt: 1,          // 正規化 dt（幀單位，60fps 時 = 1）
@@ -33,11 +34,16 @@ export const G = {
 
   // 玩家
   px: 0, py: 8, pz: PLAYER.z,   // 世界座標（pz 固定 0）
-  pShootTimer: 0,   // 飛彈冷卻倒數
-  pInvincible: 0,   // 無敵期倒數
+  pInvincible: 0,   // 受擊後無敵期倒數（閃爍）
+  rollT: 0,         // 翻滾剩餘幀（>0 = 翻滾中）
+  rollInv: 0,       // 翻滾無敵剩餘幀
+  rollCd: 0,        // 翻滾冷卻倒數
+  gunTimer: 0,      // 機砲射擊倒數
+  lockReload: 0,    // 齊射重新裝填倒數
 
   // 集合（各模組填充）
-  bullets: [],
+  bullets: [],       // 導引飛彈（bullets.js）
+  gunRounds: [],     // 機砲彈（gun.js）
   enemies: [],
   enemyBullets: [],
   enemyMissiles: [],
@@ -45,11 +51,14 @@ export const G = {
   // 輸入
   keys: {},
   joy: { active: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 },
-  fireHeld: false, // 持續發射狀態（toggle：按一次開、再按一次停；手遊式連射）
+  lockHeld: false,   // 鎖定鍵按住中（放開 = 齊射）
+  rollQueued: false, // 本幀有翻滾請求（input.js 設、player.js 消耗）
+  locks: [],         // 目前鎖定清單（同一目標可重複出現 = 多鎖）
+  continues: 0,      // 接關次數
 
   // 道具
   powerups: [],      // 道具集合（powerups.js 填充）
   powerLevel: 0,     // 火力等級（0-3）
   shield: false,     // 護盾（擋一次撞擊）
-  cooldownBuff: 0,   // 冷卻減半倒數（幀）
+  rapidBuff: 0,      // 機砲射速 ×2 倒數（幀）
 };

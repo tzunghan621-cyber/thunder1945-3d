@@ -1,13 +1,15 @@
 // ============================================================
-//  bullets.js — 玩家子彈（3D，導引式）。
-//  發射時鎖「前方圓錐內最近敵機」，子彈帶轉向率彎過去
-//  （現代戰機導引感）；無目標時直線飛。
+//  bullets.js — 鎖定齊射導引飛彈（M10 雙武器之二）。
+//  按住鎖定鍵：前方窄圓錐（±10°）掃過的敵機依序被鎖（同一目標最多鎖到
+//  「打死它所需的發數」）；放開：一鎖一發逐發齊射，飛彈帶轉向率彎向目標。
+//  同一齊射擊落第 n 架 → 該架分數 ×n（salvo 物件記錄擊落數）。
 //  object pool 避免每幀 new Mesh；碰撞只依賴 pos + radius（sphere）。
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
-import { BULLET, PLAYER, HOMING } from './config.js';
+import { BULLET, PLAYER, HOMING, LOCK } from './config.js';
 import { scene, camera } from './three-setup.js';
+import { emit } from './events.js';
 
 const _dir = new THREE.Vector3();
 const _desired = new THREE.Vector3();
@@ -73,48 +75,116 @@ for (let i = 0; i < BULLET.maxCount; i++) {
   trailPool.push(ribbon);
 }
 
-// ---- 鎖定 reticle（被鎖敵機上的紅色菱形框，billboard 面向鏡頭，脈動強化鎖定感）----
-const reticle = new THREE.Group();
-const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4444, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
-const ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 4), ringMat);
-reticle.add(ring);
-// 中心點（瞄準感）
-const dot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), ringMat);
-reticle.add(dot);
-// 四角刻度（瞄準框感）
-for (let i = 0; i < 4; i++) {
-  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-  const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.0), ringMat);
-  tick.position.set(Math.cos(a) * 2.6, Math.sin(a) * 2.6, 0);
-  tick.rotation.z = a - Math.PI / 2;
-  reticle.add(tick);
+// ---- 鎖定 reticle 池（每個被鎖目標一個；多鎖同一目標 → 框放大 + 轉速加快）----
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4444, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthTest: false, fog: false });
+function buildReticle() {
+  const r = new THREE.Group();
+  r.add(new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 4), ringMat));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.0), ringMat);
+    tick.position.set(Math.cos(a) * 2.6, Math.sin(a) * 2.6, 0);
+    tick.rotation.z = a - Math.PI / 2;
+    r.add(tick);
+  }
+  r.renderOrder = 999;
+  r.visible = false;
+  scene.add(r);
+  return r;
 }
-reticle.visible = false;
-scene.add(reticle);
-let _reticleT = 0; // 脈動時鐘
+const reticles = Array.from({ length: Math.max(...LOCK.maxLocks) }, buildReticle);
+let _reticleT = 0;
 
-/** 找鎖定目標：前方圓錐（±45°）+ 距離內最近敵機。無則 null。 */
-export function findLockTarget(skip) {
-  let best = null, bestDist = HOMING.lockRange;
+// ---- 鎖定 ----
+let _lockTimer = 0;
+const _lockCount = new Map(); // 目標 → 已鎖次數（每幀由 G.locks 重建）
+
+/** 鎖定所需發數：剩餘血量 ÷ 飛彈傷害（扣掉已在飛向它的飛彈）。 */
+function locksNeeded(e) {
+  let inFlight = 0;
+  for (const b of G.bullets) if (b.target === e) inFlight++;
+  return Math.max(0, Math.ceil(e.hp / LOCK.missileDmg) - inFlight);
+}
+
+/** 圓錐內最接近準星中心、還沒鎖滿的敵機。無則 null。 */
+export function findLockTarget() {
+  let best = null, bestCos = LOCK.coneCos;
   for (const e of G.enemies) {
-    // 玩家→敵機向量（sub 只吃一個 Vector3，不能用三個數字 → 會 NaN）
     _dir.set(e.pos.x - G.px, e.pos.y - G.py, e.pos.z - G.pz);
     const dist = _dir.length();
-    if (dist > HOMING.lockRange || dist < 1) continue;
-    _dir.multiplyScalar(1 / dist); // normalize
-    if (_dir.dot(_fwd) < HOMING.lockConeCos) continue; // 圓錐外
-    if (skip && skip.has(e)) continue; // 同 volley 已鎖
-    if (dist < bestDist) { best = e; bestDist = dist; }
+    if (dist > LOCK.range || dist < 3) continue;
+    if (e.type === 'boss' && e.podsAlive > 0) continue; // 裝甲中的核心不可鎖：引導玩家先打弱點
+    const c = _dir.z / dist; // 與 +z 夾角的 cos
+    if (c < bestCos) continue;
+    if ((_lockCount.get(e) || 0) >= locksNeeded(e)) continue;
+    best = e; bestCos = c;
   }
   return best;
 }
 
-/** 發射單枚子彈（xOffset 機鼻左右偏移）。回傳子彈物件或 null（池滿）。
- *  同一 volley 內多發鎖不同目標（_volleyLocks），避免全疊同一架。 */
-let _volleyLocks = new Set();
-export function clearVolleyLocks() { _volleyLocks.clear(); }
+// ---- 齊射隊列 ----
+const _salvoQueue = []; // { target, salvo }
+let _salvoTimer = 0;
+let _salvoId = 0;
 
-export function fireBullet(xOffset = 0) {
+/** 每幀：鎖定累積 / 放開齊射 / 齊射逐發。dt 為幀單位。 */
+export function updateLock(dt) {
+  if (G.lockReload > 0) G.lockReload -= dt;
+  // 清掉已死/離場的鎖
+  for (let i = G.locks.length - 1; i >= 0; i--) if (!G.enemies.includes(G.locks[i])) G.locks.splice(i, 1);
+  _lockCount.clear();
+  for (const e of G.locks) _lockCount.set(e, (_lockCount.get(e) || 0) + 1);
+
+  const max = LOCK.maxLocks[G.powerLevel];
+  if (G.lockHeld && G.lockReload <= 0) {
+    _lockTimer += dt;
+    while (_lockTimer >= LOCK.interval && G.locks.length < max) {
+      const t = findLockTarget();
+      if (!t) { _lockTimer = LOCK.interval; break; } // 準星內沒東西：下一個目標進圈立刻鎖
+      _lockTimer -= LOCK.interval;
+      G.locks.push(t);
+      _lockCount.set(t, (_lockCount.get(t) || 0) + 1);
+      emit('lock', G.locks.length);
+    }
+  } else {
+    _lockTimer = 0;
+    if (!G.lockHeld && G.locks.length > 0) {
+      const salvo = { id: ++_salvoId, kills: 0, size: G.locks.length };
+      for (const t of G.locks) _salvoQueue.push({ target: t, salvo });
+      emit('salvo', G.locks.length);
+      G.locks.length = 0;
+      _lockCount.clear();
+      G.lockReload = LOCK.reload;
+    }
+  }
+  // 齊射逐發（左右交替出膛）
+  if (_salvoQueue.length > 0) {
+    _salvoTimer -= dt;
+    while (_salvoTimer <= 0 && _salvoQueue.length > 0) {
+      const { target, salvo } = _salvoQueue.shift();
+      const side = (_salvoQueue.length % 2 ? 1 : -1) * 1.4;
+      fireBullet(side, G.enemies.includes(target) ? target : null, salvo);
+      _salvoTimer += LOCK.salvoGap;
+    }
+    if (_salvoQueue.length === 0) _salvoTimer = 0;
+  }
+  // reticle：每個被鎖目標一個
+  _reticleT += dt;
+  let ri = 0;
+  for (const [e, n] of _lockCount) {
+    if (ri >= reticles.length) break;
+    const r = reticles[ri++];
+    r.visible = true;
+    r.position.copy(e.pos);
+    r.quaternion.copy(camera.quaternion);
+    r.rotateZ(_reticleT * (0.05 + n * 0.03));
+    r.scale.setScalar((1 + (n - 1) * 0.35) * (e.radius > 2 ? e.radius / 2 : 1));
+  }
+  for (; ri < reticles.length; ri++) reticles[ri].visible = false;
+}
+
+/** 發射單枚導引飛彈（xOffset 機身左右偏移、target 可 null = 直線飛）。回傳飛彈或 null（池滿）。 */
+export function fireBullet(xOffset = 0, target = null, salvo = null) {
   // 找一個 hidden 的 mesh（池滿則回 null）
   let mesh = null, meshIdx = -1;
   for (let i = 0; i < pool.length; i++) {
@@ -122,17 +192,16 @@ export function fireBullet(xOffset = 0) {
     if (!pool[idx].visible) { mesh = pool[idx]; meshIdx = idx; poolCursor = (idx + 1) % pool.length; break; }
   }
   if (!mesh) return null;
-
-  const target = findLockTarget(_volleyLocks);
-  if (target) _volleyLocks.add(target);
   const b = {
     mesh,
-    trail: trailPool[meshIdx], // 跟子彈池配對的拖尾線
-    pos: new THREE.Vector3(G.px + xOffset, G.py, G.pz + 2.0), // 機鼻前方
-    vel: new THREE.Vector3(0, 0, PLAYER.bulletSpeed),
+    trail: trailPool[meshIdx], // 跟子彈池配對的拖尾帶
+    pos: new THREE.Vector3(G.px + xOffset, G.py - 0.3, G.pz + 1.0),
+    // 出膛先往外側 + 上方甩，再彎向目標（齊射的扇形軌跡）
+    vel: new THREE.Vector3(Math.sign(xOffset) * 0.35, 0.25, 1).normalize().multiplyScalar(PLAYER.bulletSpeed),
     life: PLAYER.bulletLifetime,
     radius: BULLET.radius,
-    target, // 導引目標（可能 null）
+    target,
+    salvo,
     trailPts: [], // 歷史軌跡點（頭新尾舊，最多 TRAIL_LEN）
   };
   mesh.visible = true;
@@ -163,7 +232,9 @@ export function updateBullets(dt) {
           // 近目標降低轉向率（防超調繞圈）
           const steer = Math.min(1, d / 8);
           _desired.normalize().multiplyScalar(PLAYER.bulletSpeed);
-          b.vel.lerp(_desired, HOMING.turnRate * steer * dt);
+          // 幀率無關的 lerp：1-(1-k)^dt。直接乘 dt 在 dt>1.28（<47fps，低階手機常見）時係數 >1
+          // → lerp 變外插，飛彈左右甩、打不中目標
+          b.vel.lerp(_desired, 1 - Math.pow(1 - HOMING.turnRate * steer, dt));
           b.vel.normalize().multiplyScalar(PLAYER.bulletSpeed);
         }
       } else {
@@ -209,20 +280,6 @@ export function updateBullets(dt) {
     posAttr.needsUpdate = true;
   }
 
-  // reticle：跟隨當前鎖定目標（脈動 + billboard 面向鏡頭，強化鎖定感）
-  const lock = findLockTarget();
-  if (lock) {
-    reticle.visible = true;
-    reticle.position.copy(lock.pos);
-    reticle.lookAt(camera.position); // billboard 面向鏡頭
-    _reticleT += dt;
-    const pulse = 1 + Math.sin(_reticleT * 0.3) * 0.15; // 脈動
-    reticle.scale.setScalar(pulse);
-    ringMat.opacity = 0.7 + Math.sin(_reticleT * 0.3) * 0.25;
-  } else {
-    reticle.visible = false;
-    _reticleT = 0;
-  }
 }
 
 /** 子彈命中時回收（碰撞模組呼叫）。 */
@@ -240,5 +297,9 @@ export function resetBullets() {
     if (b.trail) b.trail.visible = false;
   }
   G.bullets.length = 0;
-  reticle.visible = false;
+  G.locks.length = 0;
+  G.lockReload = 0;
+  _salvoQueue.length = 0;
+  _lockTimer = 0;
+  for (const r of reticles) r.visible = false;
 }

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { G } from './game.js';
 import { ENEMIES, BOSS_MODES, BOSS_ENRAGE, GATE, WORLD } from './config.js';
 import { scene, camera } from './three-setup.js';
-import { fireSingle } from './enemyBullets.js';
+import { fireFan } from './enemyBullets.js';
 
 // 航母放飛機回呼（enemies.js 註冊；updateBoss 定期呼叫 spawn diver 朝玩家衝）
 let _carrierSpawnCb = null;
@@ -224,12 +224,74 @@ const BOSS_BAR_Y = [7, 9, 5, 7, 11, 10];
  *  baseY = 基準高度（水面 boss ≈0.6、飛行 boss =10）；ampY = 垂直擺動振幅（水面小幅浮動）。 */
 const BOSS_ALT = [
   { baseY: 0.6, ampY: 0.4 }, // L1 旗艦（水面）
-  { baseY: 10,  ampY: 6   }, // L2 飛艇（高空）
+  { baseY: 14,  ampY: 3   }, // L2 飛艇（高空；M10 放大後吊艙下緣約 -10，抬高避免泡進海裡）
   { baseY: 10,  ampY: 7   }, // L3 轟炸機（高空）
   { baseY: 0.6, ampY: 0.4 }, // L4 航母（水面）
   { baseY: 0.6, ampY: 0.4 }, // L5 要塞門（貼地/水）
-  { baseY: 10,  ampY: 12  }, // L6 軌道核心（太空）
+  { baseY: 11,  ampY: 5   }, // L6 軌道核心（太空；M10 放大後核心半徑 8，擺幅收小）
 ];
+
+// ---- boss 弱點 pod（M10）----
+// 座標 = boss 本地偏移（boss 不旋轉，nose 朝 -z；L6 例外：ring 型繞核心公轉）。
+// 位置對齊各 boss 幾何上「看起來就該打」的部件：砲塔/雷達/引擎/彈射器/塔頂砲/環砲。
+// fires = 該弱點自己開火的間隔（幀），打掉就少一個火源；role 'catapult' = 航母彈射器（全毀就不再放飛機）。
+const BOSS_PODS = {
+  1: [ // 哨兵・旗艦：前砲塔 + 兩側雷達
+    { x: 0, y: 1.3, z: -4.5, r: 1.3, hp: 20, fires: 110 },
+    { x: -1.6, y: 2.2, z: 1.0, r: 1.0, hp: 16 },
+    { x: 1.6, y: 2.2, z: 1.0, r: 1.0, hp: 16 },
+  ],
+  2: [ // 颶風・飛艇：兩側炮口 + 吊艙下砲
+    { x: -4.0, y: -1.0, z: -6.0, r: 1.2, hp: 22, fires: 120 },
+    { x: 4.0, y: -1.0, z: -6.0, r: 1.2, hp: 22, fires: 120 },
+    { x: 0, y: -6.2, z: -1.5, r: 1.3, hp: 26 },
+  ],
+  3: [ // 堡壘・轟炸機：4 引擎
+    { x: -4.0, y: -0.5, z: -2.5, r: 1.1, hp: 22 },
+    { x: 4.0, y: -0.5, z: -2.5, r: 1.1, hp: 22 },
+    { x: -4.0, y: -0.5, z: 2.5, r: 1.1, hp: 22 },
+    { x: 4.0, y: -0.5, z: 2.5, r: 1.1, hp: 22 },
+  ],
+  4: [ // 利維坦・航母：兩座彈射器（全毀 = 停止放飛機）+ 艦島雷達
+    { x: -2.5, y: 1.7, z: -7.0, r: 1.3, hp: 30, role: 'catapult' },
+    { x: 2.5, y: 1.7, z: -7.0, r: 1.3, hp: 30, role: 'catapult' },
+    { x: 4.5, y: 6.2, z: 4.0, r: 1.2, hp: 30, fires: 100 },
+  ],
+  5: [ // 守門人・要塞門：兩座塔頂砲（核心在門中央）
+    { x: -8.0, y: 11.0, z: -1.0, r: 1.5, hp: 30, fires: 100 },
+    { x: 8.0, y: 11.0, z: -1.0, r: 1.5, hp: 30, fires: 100 },
+  ],
+  6: [0, 1, 2, 3].map(i => ( // 天降・軌道核心：環上 4 砲台，繞核心公轉（轉到背面時會被核心擋住）
+    { ring: 8, angle: (i / 4) * Math.PI * 2, y: 0, x: i, r: 1.4, hp: 40, fires: 130 }
+  )),
+};
+// boss 整體放大（M10）：chase cam 下 z=70~80 的 boss 只佔畫面一小塊，看不出部件、也不像「大型」。
+// 幾何、碰撞球、弱點位置/半徑、血條高度一起乘，邏輯仍只讀 pos + radius。
+export const BOSS_SCALE = 1.6;
+const podMat = new THREE.MeshBasicMaterial({ color: 0xffaa22 });
+const podShellMat = new THREE.MeshBasicMaterial({ color: 0xffdd66, transparent: true, opacity: 0.35, depthWrite: false });
+
+/** 該關弱點定義。 */
+export function getPodDefs(level) { return BOSS_PODS[level] || []; }
+
+/** 弱點視覺：發光核 + 半透明外殼（脈動在 enemies.js）。材質 clone：移除時會 dispose。 */
+export function buildPodMesh(def) {
+  const g = new THREE.Group();
+  g.scale.setScalar(BOSS_SCALE);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(def.r * 0.6, 12, 8), podMat.clone()));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(def.r, 12, 8), podShellMat.clone()));
+  return g;
+}
+
+/** 弱點世界座標（寫入 out）。 */
+export function podWorldPos(boss, def, out) {
+  const k = BOSS_SCALE;
+  if (def.ring) {
+    const a = def.angle + (boss.spin || 0);
+    return out.set(boss.pos.x + Math.cos(a) * def.ring * k, boss.pos.y + def.y * k, boss.pos.z + Math.sin(a) * def.ring * k);
+  }
+  return out.set(boss.pos.x + def.x * k, boss.pos.y + def.y * k, boss.pos.z + def.z * k);
+}
 
 // ---- boss 血條（billboard）----
 /** 建 boss 血條。回傳 { group, fill }。 */
@@ -272,13 +334,25 @@ export function initBoss(e) {
   e.enraged = false;
   e.enrageFlash = 0;
   e.healthBar = buildBossHealthBar();
-  e.barY = BOSS_BAR_Y[(G.level - 1) % BOSS_BAR_Y.length]; // 血條高度（依 boss 頂端）
+  e.barY = BOSS_BAR_Y[(G.level - 1) % BOSS_BAR_Y.length] * BOSS_SCALE; // 血條高度（依 boss 頂端）
   e.altY = BOSS_ALT[(G.level - 1) % BOSS_ALT.length]; // 高度（水面/高空）
   e.pos.y = e.altY.baseY; // 初始 y 依種別（船貼水面、飛行高空）
-  e.radius = bossHitbox(G.level);
+  e.radius = bossHitbox(G.level) * BOSS_SCALE;
+  e.mesh.scale.setScalar(BOSS_SCALE);
   // 記錄原始材質顏色（狂暴時疊紅）
   e._mats = [];
   e.mesh.traverse(o => { if (o.material && o.material.color) e._mats.push({ mat: o.material, orig: o.material.color.clone() }); });
+  // M10 弱點/連發/公轉狀態
+  e.podFire = true;
+  e.catapults = getPodDefs(G.level).filter(d => d.role === 'catapult').length;
+  e.spin = 0;
+  e.burstLeft = 0;
+  // 裝甲罩（在 _mats 之後加，狂暴染紅不影響它）：弱點還在時顯示，核心只吃 BOSS_ARMOR.dmgMul 傷害
+  e.armorMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(bossHitbox(G.level) * 1.08, 20, 14), // mesh 已放大，子物件用未放大半徑
+    new THREE.MeshBasicMaterial({ color: 0x66bbff, transparent: true, opacity: 0.12, depthWrite: false })
+  );
+  e.mesh.add(e.armorMesh);
 }
 
 /** 更新 boss（移動 + 發射 + 狂暴 + 血條）。dt 為幀單位。 */
@@ -299,10 +373,10 @@ export function updateBoss(e, dt) {
   const emul = e.enraged ? BOSS_ENRAGE : { intervalMul: 1, moveMul: 1, bulletSpeedMul: 1 };
   // 門（L5）是固定建築：不暫停、持續朝玩家推進（飛機不能懸停，門會逼過來）；
   // 到 GATE.minZ 停在航道邊緣（純 DPS 賽，不穿到背後變無法攻擊）。
-  // 其他 boss：推到 z=80 就停（船/飛艇/飛機可以懸停）
+  // 其他 boss：推到 z=70 就停（船/飛艇/飛機可以懸停）
   if (G.level === 5) {
     e.pos.z = Math.max(e.pos.z - GATE.speed * emul.moveMul * dt, GATE.minZ);
-  } else if (e.pos.z > 80) {
+  } else if (e.pos.z > 70) {
     e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
   }
   e.phase += m.freq * emul.moveMul * dt;
@@ -324,8 +398,28 @@ export function updateBoss(e, dt) {
     e.fireTimer = 0;
     fireBossBullets(e, m, e.enraged ? m.bulletSpeed * emul.bulletSpeedMul : m.bulletSpeed);
   }
-  // 航母（L4）：定期放飛機（diver 從甲板朝玩家衝）
-  if (G.level === 4 && _carrierSpawnCb) {
+  // 連發（burst）：逐發、每發重新瞄準
+  if (e.burstLeft > 0) {
+    e.burstTimer -= dt;
+    if (e.burstTimer <= 0) {
+      fireFan(e.pos.x, e.pos.y, e.pos.z, G.px, G.py, G.pz, 1, 0, e.burstSpeed);
+      e.burstLeft--;
+      e.burstTimer = m.burstGap || 6;
+    }
+  }
+  // L6 軌道核心：環砲繞核心公轉（mesh 反向旋轉 = 角度 +spin，跟 podWorldPos 一致）
+  if (G.level === 6) {
+    e.spin += 0.012 * emul.moveMul * dt;
+    e.mesh.rotation.y = -e.spin;
+  }
+  // 裝甲罩：弱點全毀消失；被打中時短暫變亮（告訴玩家「打不太動」）
+  if (e.armorMesh) {
+    e.armorMesh.visible = e.podsAlive > 0;
+    if (e.armorFlash > 0) e.armorFlash -= dt;
+    e.armorMesh.material.opacity = 0.12 + Math.max(0, e.armorFlash || 0) * 0.03;
+  }
+  // 航母（L4）：定期放飛機（diver 從甲板朝玩家衝）；彈射器全毀就停
+  if (G.level === 4 && _carrierSpawnCb && e.catapults > 0) {
     e.spawnTimer = (e.spawnTimer || 0) + dt;
     const spawnInt = e.enraged ? 90 : 150; // 狂暴時放更頻
     if (e.spawnTimer >= spawnInt) {
@@ -349,36 +443,18 @@ export function updateBoss(e, dt) {
 function fireBossBullets(e, m, speed) {
   const x = e.pos.x, y = e.pos.y, z = e.pos.z;
   const bs = speed || m.bulletSpeed;
-  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
-  const d = Math.hypot(dx, dy, dz) || 1;
-  const baseX = dx / d, baseY = dy / d, baseZ = dz / d;
-
   if (m.fire === 'single') {
-    fireSingle(x, y, z, baseX, baseY, baseZ, bs);
+    fireFan(x, y, z, G.px, G.py, G.pz, 1, 0, bs);
   } else if (m.fire === 'spread') {
-    const n = m.spreadCount || 3;
-    for (let i = 0; i < n; i++) {
-      const a = (i - (n - 1) / 2) * m.spreadAngle;
-      const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
-      const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
-      fireSingle(x, y, z, rx, ry, baseZ, bs);
-    }
+    fireFan(x, y, z, G.px, G.py, G.pz, m.spreadCount || 3, m.spreadAngle, bs);
   } else if (m.fire === 'burst') {
-    const n = m.burstCount || 3;
-    for (let i = 0; i < n; i++) {
-      const a = (i - (n - 1) / 2) * 0.3;
-      const rx = baseX * Math.cos(a) - baseY * Math.sin(a);
-      const ry = baseX * Math.sin(a) + baseY * Math.cos(a);
-      fireSingle(x, y, z, rx, ry, baseZ, bs);
-    }
+    // 連發：交給 updateBoss 逐發發射（burstGap 間隔、每發重新瞄準）
+    e.burstLeft = m.burstCount || 3;
+    e.burstTimer = 0;
+    e.burstSpeed = bs;
   } else if (m.fire === 'ring') {
+    // 環形：水平面一圈，以「朝玩家」為 0° 起點
     const n = m.ringCount || 8;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      // 繞 y 軸旋轉「朝玩家」方向 → 環形彈朝玩家環射（非固定 -z 離散）
-      const rx = baseX * Math.cos(a) - baseZ * Math.sin(a);
-      const rz0 = baseX * Math.sin(a) + baseZ * Math.cos(a);
-      fireSingle(x, y, z, rx, baseY, rz0, bs);
-    }
+    fireFan(x, y, z, G.px, G.py, G.pz, n, (Math.PI * 2) / n, bs);
   }
 }

@@ -3,7 +3,7 @@
 // ============================================================
 import { G, comboMult } from './game.js';
 import { getWave, getLevel, getWaveTotal } from './waves.js';
-import { LEVEL_NAMES, BOSS_NAMES, STORY } from './config.js';
+import { LEVEL_NAMES, BOSS_NAMES, STORY, LOCK } from './config.js';
 
 const hudEl = document.getElementById('hud');
 const menuEl = document.getElementById('menu');
@@ -64,16 +64,19 @@ export function tickToast(dt) {
 }
 
 export function updateUI() {
-  const cd = G.pShootTimer > 0 ? 'CD' : 'RDY';
-  const fire = G.fireHeld ? 'FIRE●' : 'FIRE○';
+  const maxLocks = LOCK.maxLocks[G.powerLevel];
+  const lock = G.lockReload > 0 ? 'RELOAD' : G.lockHeld ? `LOCK ${G.locks.length}/${maxLocks}` : `MSL ×${maxLocks}`;
+  const roll = G.rollCd > 0 ? 'ROLL ··' : 'ROLL ✓';
   const combo = G.combo >= 5 ? `  COMBO x${comboMult()}` : '';
-  const pw = G.powerLevel > 0 ? `  PW${G.powerLevel}` : '';
+  const pw = `  PW${G.powerLevel}`;
   const sh = G.shield ? ' SHIELD' : '';
+  const rapid = G.rapidBuff > 0 ? ' RAPID' : '';
   hudEl.textContent =
-    `SCORE ${G.score}${combo}\nLV${getLevel()} WAVE ${getWave()}/${getWaveTotal()}  LIVES ${Math.max(0, G.lives)}  MISSILE ${cd} ${fire}${pw}${sh}`;
+    `SCORE ${G.score}${combo}\nLV${getLevel()} WAVE ${getWave()}/${getWaveTotal()}  LIVES ${Math.max(0, G.lives)}
+${lock}  ${roll}${pw}${sh}${rapid}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:13px;line-height:1.5">${STORY.tagline.replace('\n', '<br>')}</span><br><span style="font-size:14px">觸控 / Enter 開始<br>左搖桿移動・空白鍵/觸右半屏切換連射（按一次開、再按一次停）</span>`;
+    menuEl.innerHTML = `STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:13px;line-height:1.5">${STORY.tagline.replace('\n', '<br>')}</span><br><span style="font-size:14px">觸控 / Enter 開始</span><br><span style="font-size:12px;line-height:1.6">機砲自動射擊——開飛機對準敵機<br>鍵盤：方向鍵移動・<b>按住空白鍵</b>掃過敵機鎖定、<b>放開齊射</b>・Shift 翻滾閃避<br>觸控：左搖桿移動・右半屏<b>按住鎖定／放開齊射</b>・右半屏輕點翻滾<br>一次齊射擊落越多，分數倍率越高</span>`;
   } else if (G.state === 'levelclear') {
     menuEl.style.display = 'block';
     const nextName = LEVEL_NAMES[getLevel()] || '';
@@ -85,7 +88,7 @@ export function updateUI() {
     menuEl.innerHTML = `🎉 ALL CLEAR!<br><span style="font-size:14px">天穹核心擊破・${STORY.enemy}瓦解<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 重新開始</span>`;
   } else if (G.state === 'gameover') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">${STORY.player}中彈<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）</span>`;
+    menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">${STORY.player}中彈<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）<br><span style="font-size:12px;opacity:0.8">接關：分數歸零、火力 -1</span></span>`;
   } else if (G.paused) {
     menuEl.style.display = 'block';
     menuEl.innerHTML = 'PAUSED<br><span style="font-size:14px">按 P 繼續</span>';

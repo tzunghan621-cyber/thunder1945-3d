@@ -4,16 +4,19 @@
 // ============================================================
 import * as THREE from 'three';
 import { G, safeSetStorage } from './game.js';
-import { CAMERA, BOSS_NAMES, STORAGE_KEY, COMBO } from './config.js';
+import { CAMERA, BOSS_NAMES, STORAGE_KEY, CONTINUE } from './config.js';
 import { updateUI, getShake, tickShake, tickFlash, tickToast, showToast, screenShake, showLevelBanner } from './ui.js';
 import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
-import { updateBullets, resetBullets } from './bullets.js';
+import { updateBullets, resetBullets, updateLock } from './bullets.js';
+import { updateGun, resetGun } from './gun.js';
+import { updateShadows } from './shadows.js';
+import { on } from './events.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets, updateEnemyMissiles } from './enemies.js';
 import { checkCollisions } from './collisions.js';
 import { updateParticles, resetParticles } from './particles.js';
-import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS } from './waves.js';
+import { updateWaves, resetWaves, getLevel, setLevelCompleteCallback, TOTAL_LEVELS, debugJumpWave } from './waves.js';
 import { updatePowerups, resetPowerups, setPickupCallback } from './powerups.js';
-import { tryFireMissile, updatePlayerTimers, resetPlayer } from './player.js';
+import { updatePlayerTimers, resetPlayer } from './player.js';
 
 // WebGL 能力偵測（無 WebGL 時顯示明確訊息，不靜默黑屏）
 function webglAvailable() {
@@ -50,9 +53,7 @@ async function init() {
   const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead);
   const shakeTmp = new THREE.Vector3();
   let clearTimer = 0; // levelclear 倒數
-  let _prevKill = 0; // 擊落震動偵測
   let _prevLives = 3; // 受擊偵測
-  let _prevHit = 0; // 命中偵測（打擊回饋）
   let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
   let _prevEnrage = 0; // boss 狂暴偵測（警報/震動/紅邊）
@@ -81,7 +82,8 @@ async function init() {
     G.time += dt;
     updatePlayer(dt);
     updatePlayerTimers(dt);
-    if (G.fireHeld && tryFireMissile()) sfx('fire'); // 連射：fireHeld 時每幀嘗試（冷卻中自動跳過）
+    updateLock(dt);   // 鎖定累積 / 放開齊射
+    updateGun(dt);    // 機砲常駐自動射擊
     updateWaves(dt);
     updateBullets(dt);
     updateEnemies(dt);
@@ -89,19 +91,6 @@ async function init() {
     updateEnemyMissiles(dt);
     updatePowerups(dt);
     checkCollisions();
-    // 命中/擊落回饋（偵測增量）
-    const dHit = G.hitCount - _prevHit;
-    const dKill = G.killCount - _prevKill;
-    if (dKill > 0) {
-      screenShake(2 + Math.min(dKill, 3));
-      sfx('explosion');
-    }
-    if (dHit > dKill) { // 有非擊落的命中 → 打擊回饋（火花已在 collisions 生成）
-      screenShake(1.5);
-      sfx('impact');
-    }
-    _prevKill = G.killCount;
-    _prevHit = G.hitCount;
     // boss 狂暴偵測（警報 + 震動；血條變黃 + 機身變紅由 enemies.js 處理）
     const dEnrage = G.enrageCount - _prevEnrage;
     if (dEnrage > 0) {
@@ -113,7 +102,7 @@ async function init() {
     const bossCount = G.enemies.filter(e => e.type === 'boss').length;
     if (bossCount > 0 && _prevBoss === 0) {
       const bn = BOSS_NAMES[G.level - 1] || { name: 'BOSS', kind: '' };
-      showToast(`⚠ ${bn.name}（${bn.kind}）`, '#ff5544');
+      showToast(`⚠ ${bn.name}（${bn.kind}）— 先擊破發光弱點`, '#ff5544');
     }
     _prevBoss = bossCount;
     // 受擊偵測（lives 減少）
@@ -125,12 +114,13 @@ async function init() {
 
   function draw() {
     // 平滑焦點跟隨玩家（lag 同時作用於位置與看向點 → 朝向不變）
-    focus.lerp(player.pos, CAMERA.lerp);
+    focus.lerp(player.pos, 1 - Math.pow(1 - CAMERA.lerp, G.dt)); // 幀率無關（低幀率時鏡頭不會更「黏」）
     camPos.copy(focus).add(CAMERA.offset);
     const sh = getShake();
     camera.position.copy(camPos).add(shakeTmp.set(sh.x, sh.y, 0));
     lookTarget.copy(focus).add(lookOffset);
     camera.lookAt(lookTarget);
+    updateShadows();
     renderer.render(scene, camera);
     tickShake(G.dt); tickFlash(G.dt); tickToast(G.dt);
     updateUI();
@@ -182,6 +172,27 @@ async function init() {
   window.addEventListener('keydown', _onFirstGesture);
   window.addEventListener('pointerdown', _onFirstGesture);
 
+  // ---- 遊戲事件 → 表現層回饋（音效/震動/提示）----
+  let _lastImpact = -99;
+  on('kill', ({ enemy, salvoMult }) => {
+    screenShake(enemy.type === 'boss' ? 9 : enemy.type === 'pod' ? 5 : 2.5);
+    sfx('explosion');
+    if (salvoMult >= 2) showToast(`LOCK ×${salvoMult}`, '#ff8866');
+  });
+  on('hit', e => { // 機砲 10 發/秒：音效節流，不然整段都是敲擊聲
+    if (G.time - _lastImpact < 6) return;
+    _lastImpact = G.time;
+    sfx(e.type === 'boss' && e.podsAlive > 0 ? 'armor' : 'impact');
+  });
+  on('lock', n => sfx('lock', n));
+  on('salvo', n => sfx('salvo', n));
+  on('roll', () => sfx('roll'));
+  on('podDestroyed', ({ boss, role }) => {
+    if (role === 'catapult' && boss.catapults === 0) showToast('彈射器全毀！航母停止放飛機', '#ffcc33');
+    else showToast(`弱點擊破！剩 ${boss.podsAlive}`, '#ffcc33');
+  });
+  on('coreExposed', () => { showToast('裝甲解除 — 核心暴露！', '#ff5544'); screenShake(5); });
+
   // 關卡完成回呼（waves.js 最後一波完成時呼叫）
   setLevelCompleteCallback((completedLevel) => {
     if (completedLevel >= TOTAL_LEVELS) {
@@ -206,24 +217,30 @@ async function init() {
   window.__restart = function (fresh) {
     G.state = 'playing';
     if (fresh) {
-      // 全破重開：分數續計，火力/護盾/combo 重置
+      // 全破重開：分數續計（第二輪），火力/護盾/combo/接關數重置
       G.powerLevel = 0;
       G.shield = false;
       G.combo = 0;
       G.comboTimer = 0;
+      G.continues = 0;
+    } else {
+      // 接關：街機慣例分數歸零（高紀錄在 GAME OVER 當下已存）、火力 -1 級、combo 歸零
+      G.continues++;
+      if (CONTINUE.resetScore) G.score = 0;
+      G.powerLevel = Math.max(0, G.powerLevel - 1);
+      G.combo = 0;
+      G.comboTimer = 0;
     }
-    // 接關保留：score、powerLevel、shield、level、combo
-    if (!fresh && G.combo > 0) G.comboTimer = COMBO.window; // 保留的 combo 給新窗口（否則 timer 過期）
-    G.cooldownBuff = 0; // 限時 buff 重置
+    G.rapidBuff = 0; // 限時 buff 重置
     G.lives = 3;
     G.time = 0;
-    G.pShootTimer = 0;
     G.pInvincible = 0;
-    G.fireHeld = false; // 重開停止連射
+    G.lockHeld = false;
     G.px = 0; G.py = 8; G.pz = 0;
     player.pos.set(0, 8, 0);
     resetPlayer();
     resetBullets();
+    resetGun();
     resetEnemies();
     resetWaves(fresh ? 1 : G.level); // 接關：從當前關；全新：第 1 關
     resetParticles();
@@ -247,7 +264,11 @@ async function init() {
     window.__player = player;
     const bl = await import('./bullets.js');
     window.__findLock = bl.findLockTarget;
+    window.__resetWaves = resetWaves;
+    window.__jumpWave = debugJumpWave;
+    window.__setEnvLevel = setEnvironmentLevel;
     window.__fire = bl.fireBullet;
+    window.__updateLock = bl.updateLock;
     const ts = await import('./three-setup.js');
     window.__scene = ts.scene;
     const en = await import('./enemies.js');

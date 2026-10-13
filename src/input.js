@@ -1,7 +1,9 @@
 // ============================================================
 //  input.js — 鍵盤 + 觸控（WASD/方向鍵 + 浮動搖桿）。
-//  鍵盤：移動 + Enter 開始/重開 + 空白鍵發射 + P/Esc 暫停。
-//  觸控：左半屏浮動搖桿移動、右半屏發射；選單/暫停/GameOver 觸控即操作。
+//  鍵盤：WASD/方向鍵移動、空白鍵（或 J）按住鎖定/放開齊射、Shift（或 K）翻滾、
+//        Enter 開始/重開、P/Esc 暫停。機砲常駐自動射擊。
+//  觸控：左半屏浮動搖桿移動；右半屏按住 = 鎖定、放開 = 齊射；
+//        右半屏輕點（< TAP_MS）= 翻滾（期間順手鎖到的取消，不齊射）。選單/暫停/GameOver 觸控即操作。
 // ============================================================
 import { G } from './game.js';
 import { pauseAudio } from './audio.js';
@@ -11,10 +13,14 @@ const TEST_MODE = new URLSearchParams(location.search).has('test');
 const TEST_TYPES = ['strafe', 'diver', 'weaver', 'sweeper', 'kamikaze', 'boss'];
 
 const JOY_RADIUS = 60; // 觸控搖桿半徑（px）
+const TAP_MS = 180;    // 右半屏輕點判定（短於此 = 翻滾）
 
-// ---- 輸入 flag（main.js 每幀讀）----
-// fireQueued：本幀有發射請求（空白鍵 / 觸右半屏），main.js 讀完清掉。
+// ---- 輸入 flag（遊戲邏輯每幀讀）----
+// G.lockHeld：鎖定鍵按住中（bullets.js updateLock 讀，放開即齊射）
+// G.rollQueued：翻滾請求（player.js 消耗）
 // 用 flag 而非直接 import player.js，避免循環 import。
+const isLockKey = k => k === ' ' || k === 'j' || k === 'J';
+const isRollKey = k => k === 'Shift' || k === 'k' || k === 'K';
 
 window.addEventListener('keydown', e => {
   G.keys[e.key] = true;
@@ -27,16 +33,24 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }
   if (e.key === 'Enter' && G.state === 'levelclear') { if (window.__advanceLevel) window.__advanceLevel(); }
   if (e.key === 'Enter' && (G.state === 'gameover' || G.state === 'victory')) { if (window.__restart) window.__restart(G.state === 'victory'); }
-  if (e.key === ' ' && G.state === 'playing' && !G.paused && !e.repeat) G.fireHeld = !G.fireHeld; // 連射切換（手遊式：按一次開、再按一次停；擋 auto-repeat 防長按連切）
+  if (G.state === 'playing' && !G.paused && !e.repeat) {
+    if (isLockKey(e.key)) G.lockHeld = true;
+    if (isRollKey(e.key)) G.rollQueued = true;
+  }
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
   }
 });
-window.addEventListener('keyup', e => { G.keys[e.key] = false; });
+window.addEventListener('keyup', e => {
+  G.keys[e.key] = false;
+  if (isLockKey(e.key)) G.lockHeld = false;
+});
 
 // 失焦/切離暫停。直接調 pauseAudio()：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的
 // 暫停偵測不會執行，若不在此直接凍結 AudioContext，BGM 會照播。
 function pauseOnHide() {
+  G.lockHeld = false; // 失焦時 keyup 收不到 → 不清會卡在「按住鎖定」
+  for (const k in G.keys) G.keys[k] = false;
   if (G.state === 'playing' && !G.paused) { G.paused = true; pauseAudio(); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnHide(); });
@@ -47,6 +61,7 @@ window.addEventListener('blur', pauseOnHide);
 const canvas = document.getElementById('game');
 function toScreen(evt) { return { x: evt.clientX, y: evt.clientY }; }
 
+const _lockTouch = { id: null, t0: 0 };
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   for (const t of e.changedTouches) {
@@ -59,9 +74,11 @@ canvas.addEventListener('touchstart', e => {
     if (x < window.innerWidth / 2) {
       G.joy.active = true; G.joy.id = t.identifier;
       G.joy.bx = x; G.joy.by = y; G.joy.dx = 0; G.joy.dy = 0;
-    } else {
-      // 右半屏：連射切換（手遊式：按一次開、再按一次停）
-      G.fireHeld = !G.fireHeld;
+    } else if (_lockTouch.id === null) {
+      // 右半屏：按住 = 鎖定（放開齊射）；輕點 = 翻滾（touchend 判定）
+      _lockTouch.id = t.identifier;
+      _lockTouch.t0 = performance.now();
+      G.lockHeld = true;
     }
   }
 }, { passive: false });
@@ -83,7 +100,19 @@ canvas.addEventListener('touchend', e => {
     if (t.identifier === G.joy.id) {
       G.joy.active = false; G.joy.id = null; G.joy.dx = 0; G.joy.dy = 0;
     }
+    if (t.identifier === _lockTouch.id) {
+      if (performance.now() - _lockTouch.t0 < TAP_MS) {
+        G.locks.length = 0; // 輕點的意圖是翻滾：丟掉這 0.18s 內順手鎖到的，不齊射
+        G.rollQueued = true;
+      }
+      _lockTouch.id = null;
+      G.lockHeld = false;
+    }
   }
+}, { passive: false });
+canvas.addEventListener('touchcancel', () => {
+  G.joy.active = false; G.joy.id = null; G.joy.dx = 0; G.joy.dy = 0;
+  _lockTouch.id = null; G.lockHeld = false;
 }, { passive: false });
 
 // 滑鼠點擊：選單/暫停畫面即開始/繼續；gameover 即重開

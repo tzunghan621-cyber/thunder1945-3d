@@ -1,19 +1,21 @@
 // ============================================================
 //  collisions.js — 3D 球碰撞。
-//  子彈 vs 敵機用 swept（線段 vs 球）：飛彈 11 單位/幀、碰撞帶
-//  只有 ~2.5 單位，端點判定會跳過（tunneling）→ 用「上一幀→這一幀」
-//  線段判穿。玩家 vs 敵機用端點（玩家慢，不會 tunneling）。
-//  只用 hitbox（pos + radius），不碰視覺模型。
+//  所有高速物體（機砲彈/飛彈/敵彈/敵方飛彈）一律 swept（線段 vs 球）：
+//  用各物體自己記錄的「上一幀位置 prev」，不能用 pos - vel（dt 可到 3，
+//  低幀率裝置上線段只涵蓋實際路徑 1/3 → tunneling）。
+//  玩家 vs 敵機/島嶼/道具用端點（玩家慢）。只用 hitbox（pos + radius），不碰視覺模型。
 // ============================================================
 import { G } from './game.js';
-import { BULLET_DMG } from './config.js';
+import { GUN, LOCK, BOSS_ARMOR } from './config.js';
 import { killBullet } from './bullets.js';
+import { killRound } from './gun.js';
 import { killEnemy } from './enemies.js';
 import { spawnExplosion, spawnHitSpark } from './particles.js';
 import { player, playerHitFeedback } from './player.js';
 import { islands } from './three-setup.js';
 import { consumeShield, tryPickup } from './powerups.js';
 import { hitFlash, screenShake } from './ui.js';
+import { emit } from './events.js';
 
 /** 線段（a→b）是否穿過以 c 為中心、半徑 r 的球。 */
 function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
@@ -34,41 +36,72 @@ function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
   return dx * dx + dy * dy + dz * dz < r * r;
 }
 
-/** 每幀碰撞檢測。 */
-export function checkCollisions() {
-  // ---- 子彈 vs 敵機（swept：防高速跳過）----
-  for (let i = G.bullets.length - 1; i >= 0; i--) {
-    const b = G.bullets[i];
-    const p = b.prev || b.pos; // 上一幀位置（首幀 = 當前）
-    for (let j = G.enemies.length - 1; j >= 0; j--) {
-      const e = G.enemies[j];
-      const rr = b.radius + e.radius;
-      if (segHitsSphere(p.x, p.y, p.z, b.pos.x, b.pos.y, b.pos.z,
-                        e.pos.x, e.pos.y, e.pos.z, rr)) {
-        killBullet(b);
-        // 遠距離衰減：命中時距離越遠傷害越低（鼓勵逼近；近距 2 / 遠距 1）
-        const hd = Math.hypot(e.pos.x - G.px, e.pos.y - G.py, e.pos.z - G.pz);
-        const mult = Math.max(
-          1 - (Math.min(hd, BULLET_DMG.falloffDist) / BULLET_DMG.falloffDist) * BULLET_DMG.falloffMax,
-          BULLET_DMG.minMult
-        );
-        e.hp -= BULLET_DMG.base * mult;
-        G.hitCount++; // 命中計數（打擊回饋）
-        if (e.hp <= 0) {
-          spawnExplosion(e.pos.x, e.pos.y, e.pos.z, 0xff8844);
-          killEnemy(e);
-        } else {
-          spawnHitSpark(e.pos.x, e.pos.y, e.pos.z); // 命中火花（未擊落）
-        }
-        break; // 這枚子彈已消耗
-      }
-    }
+/** 對敵機造成傷害（裝甲減傷 + 火花 + 擊落）。salvo = 飛彈所屬齊射（機砲 null）。 */
+function damageEnemy(e, dmg, salvo) {
+  if (e.type === 'boss' && e.podsAlive > 0) {
+    dmg *= BOSS_ARMOR.dmgMul;
+    e.armorFlash = 8;
+    spawnHitSpark(e.pos.x, e.pos.y + 1, e.pos.z - e.radius * 0.8, 0x66bbff); // 藍色火花 = 打在裝甲上
   }
+  e.hp -= dmg;
+  G.hitCount++;
+  if (e.hp <= 0) {
+    let mult = 1;
+    if (salvo) { salvo.kills++; mult = Math.min(salvo.kills, LOCK.salvoMultCap); }
+    killEnemy(e, mult);
+  } else {
+    emit('hit', e);
+    spawnHitSpark(e.pos.x, e.pos.y, e.pos.z);
+  }
+}
 
-  // ---- 玩家 vs 敵機（無敵期跳過）----
-  if (G.pInvincible > 0) return;
+/** 線段 p→q 打到的敵機。多個同時命中時偏好「非 boss 本體」（弱點/護衛在 boss 碰撞球內外重疊）。 */
+function sweptHit(p, q, r) {
+  let hit = null;
   for (let j = G.enemies.length - 1; j >= 0; j--) {
     const e = G.enemies[j];
+    if (segHitsSphere(p.x, p.y, p.z, q.x, q.y, q.z, e.pos.x, e.pos.y, e.pos.z, r + e.radius)) {
+      if (e.type !== 'boss') return e;
+      hit = e;
+    }
+  }
+  return hit;
+}
+
+/** 本幀玩家是否可被打中（受擊無敵 / 翻滾無敵）。 */
+function playerVulnerable() { return G.pInvincible <= 0 && G.rollInv <= 0; }
+
+/** 每幀碰撞檢測。 */
+export function checkCollisions() {
+  // ---- 機砲 vs 敵機 ----
+  const rounds = G.gunRounds;
+  for (let i = rounds.length - 1; i >= 0; i--) {
+    const r = rounds[i];
+    const e = sweptHit(r.prev, r.pos, r.radius);
+    if (e) { killRound(i); damageEnemy(e, GUN.dmg, null); }
+  }
+
+  // ---- 鎖定飛彈 vs 敵機：有鎖定目標的飛彈只會打到自己的目標（鎖定 = 保證命中，
+  //      不會被途中的 boss 裝甲球「吃掉」）；目標已死的飛彈直線飛、打到誰算誰 ----
+  for (let i = G.bullets.length - 1; i >= 0; i--) {
+    const b = G.bullets[i];
+    const p = b.prev || b.pos;
+    let e = null;
+    if (b.target) {
+      const t = b.target;
+      if (segHitsSphere(p.x, p.y, p.z, b.pos.x, b.pos.y, b.pos.z, t.pos.x, t.pos.y, t.pos.z, b.radius + t.radius)) e = t;
+    } else {
+      e = sweptHit(p, b.pos, b.radius);
+    }
+    if (e) { killBullet(b); damageEnemy(e, LOCK.missileDmg, b.salvo); }
+  }
+
+  if (!playerVulnerable()) { pickups(); return; }
+
+  // ---- 玩家 vs 敵機（弱點長在 boss 身上，不另算撞擊）----
+  for (let j = G.enemies.length - 1; j >= 0; j--) {
+    const e = G.enemies[j];
+    if (e.type === 'pod') continue;
     const dx = player.pos.x - e.pos.x;
     const dy = player.pos.y - e.pos.y;
     const dz = player.pos.z - e.pos.z;
@@ -79,59 +112,47 @@ export function checkCollisions() {
     }
   }
 
-  // ---- 敵機子彈 vs 玩家（swept：boss 子彈 4~6 單位/幀、碰撞帶 ~0.9，端點判定會跳過）----
-  if (G.pInvincible > 0) return;
-  for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
-    const b = G.enemyBullets[i];
-    const px = b.pos.x - b.vel.x, py = b.pos.y - b.vel.y, pz = b.pos.z - b.vel.z; // 上一幀
-    const rr = player.hitboxRadius + b.radius;
-    if (segHitsSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
-                      player.pos.x, player.pos.y, player.pos.z, rr)) {
-      b.mesh.visible = false;
-      G.enemyBullets.splice(i, 1);
-      playerHit(b.pos.x, b.pos.y);
-      break;
+  // ---- 敵彈 / 敵方導引飛彈 vs 玩家（swept）----
+  for (const list of [G.enemyBullets, G.enemyMissiles]) {
+    if (!playerVulnerable()) break;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const b = list[i];
+      const rr = player.hitboxRadius + b.radius;
+      if (segHitsSphere(b.prev.x, b.prev.y, b.prev.z, b.pos.x, b.pos.y, b.pos.z,
+                        player.pos.x, player.pos.y, player.pos.z, rr)) {
+        b.mesh.visible = false;
+        list.splice(i, 1);
+        playerHit(b.pos.x, b.pos.y);
+        break;
+      }
     }
   }
 
-  // ---- 敵方導引飛彈 vs 玩家（swept：飛彈會轉向、防跳過）----
-  if (G.pInvincible > 0) return;
-  for (let i = G.enemyMissiles.length - 1; i >= 0; i--) {
-    const b = G.enemyMissiles[i];
-    const px = b.pos.x - b.vel.x, py = b.pos.y - b.vel.y, pz = b.pos.z - b.vel.z; // 上一幀
-    const rr = player.hitboxRadius + b.radius;
-    if (segHitsSphere(px, py, pz, b.pos.x, b.pos.y, b.pos.z,
-                      player.pos.x, player.pos.y, player.pos.z, rr)) {
-      b.mesh.visible = false;
-      G.enemyMissiles.splice(i, 1);
-      playerHit(b.pos.x, b.pos.y);
-      break;
+  // ---- 玩家 vs 島嶼 ----
+  if (playerVulnerable()) {
+    for (const isl of islands) {
+      const dx = player.pos.x - isl.position.x;
+      const dy = player.pos.y - isl.position.y;
+      const dz = player.pos.z - isl.position.z;
+      const rr = player.hitboxRadius + isl.userData.hitR;
+      if (dx * dx + dy * dy + dz * dz < rr * rr) {
+        playerHit(isl.position.x, isl.position.y, false); // 島撞擊不消耗護盾
+        break;
+      }
     }
   }
+  pickups();
+}
 
-  // ---- 玩家 vs 島嶼（無敵期跳過）----
-  if (G.pInvincible > 0) return;
-  for (const isl of islands) {
-    const dx = player.pos.x - isl.position.x;
-    const dy = player.pos.y - isl.position.y;
-    const dz = player.pos.z - isl.position.z;
-    const rr = player.hitboxRadius + isl.userData.hitR;
-    if (dx * dx + dy * dy + dz * dz < rr * rr) {
-      playerHit(isl.position.x, isl.position.y, false); // 島撞擊不消耗護盾
-      break;
-    }
-  }
-
-  // ---- 玩家 vs 道具（拾取）----
+/** 玩家 vs 道具（拾取；無敵中也能撿）。 */
+function pickups() {
   for (let i = G.powerups.length - 1; i >= 0; i--) {
     const p = G.powerups[i];
     const dx = player.pos.x - p.pos.x;
     const dy = player.pos.y - p.pos.y;
     const dz = player.pos.z - p.pos.z;
     const rr = player.hitboxRadius + p.radius;
-    if (dx * dx + dy * dy + dz * dz < rr * rr) {
-      tryPickup(p);
-    }
+    if (dx * dx + dy * dy + dz * dz < rr * rr) tryPickup(p);
   }
 }
 
@@ -156,6 +177,8 @@ function playerHit(sx, sy, shielded = true) {
   playerHitFeedback(sx, sy); // 擊退 + 機身紅閃
   if (G.lives <= 0) {
     G.state = 'gameover';
+  } else {
+    G.powerLevel = Math.max(0, G.powerLevel - 1); // 被擊落掉一級火力（死亡要有代價）
   }
   return true;
 }

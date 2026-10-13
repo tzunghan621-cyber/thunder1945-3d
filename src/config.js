@@ -6,23 +6,59 @@
 
 // 玩家機（3D）。speed 單位：world units / frame（60fps 幀單位，dt=1 為 1 幀）。
 export const PLAYER = {
-  speed: 1.1,          // 最大移動速度（world units / frame；飛機沉重感，比 1.4 慢）
-  inertia: 0.12,       // 慣性（速度朝目標 lerp 係數，越大越靈敏；0.12 ≈ 0.3s 達到全速，飛機 banking 感）
+  speed: 1.1,          // 最大移動速度（world units / frame；飛機沉重感）
+  inertia: 0.12,       // 慣性（速度朝目標 lerp 係數；0.12 ≈ 0.3s 達到全速）
   bounds: { xMin: -30, xMax: 30, yMin: 0.5, yMax: 18 }, // x/y 活動邊界框
   z: 0,                // 玩家機 z 固定（世界捲動模型：世界朝玩家推進）
-  hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型，貼 2D 公平感）
-  // 射擊（飛彈式：手動發射 + 冷卻）
-  bulletSpeed: 11,     // 飛彈速度（比子彈慢，飛彈感）
-  bulletLifetime: 90,  // 飛彈生命（幀）
-  missileCooldown: 24, // 發射冷卻（幀，0.4s；M9.13 由 0.5s 縮短）
-  cooldownPerLevel: 4, // 火力升級每級冷卻減少（幀；≈ 0.067s）
+  hitboxRadius: 0.6,   // 碰撞球半徑（小於視覺模型）
+  bulletSpeed: 11,     // 導引飛彈速度
+  bulletLifetime: 90,  // 導引飛彈生命（幀）
 };
 
-// 導引射擊：發射時鎖前方圓錐內最近敵機，子彈帶轉向率彎過去。
+// M10 雙武器 ①機砲：常駐自動射擊、直線飛（瞄準 = 開飛機對準），低傷害、清雜兵。
+// 玩家唯一的「瞄準技術」來源：機頭對準敵機。準星（gun reticle）畫出彈道落點。
+export const GUN = {
+  interval: [6, 6, 5, 4],   // 射擊間隔（幀，依火力等級 PW0-3）
+  streams: [1, 2, 3, 3],    // 彈道數（PW0 單管 → PW2 起三管）
+  streamGap: 0.7,           // 多管左右間距（world units）
+  spread: 0.025,            // 外側彈道外擴（rad，三管時左右微散）
+  speed: 9,                 // 彈速（world units / frame）
+  life: 18,                 // 壽命（幀；射程 ≈ 160）
+  dmg: 0.5,                 // 單發傷害
+  radius: 0.5,              // 碰撞半徑（略寬容，chase cam 對準有難度）
+  maxCount: 160,            // InstancedMesh 上限
+  rapidMul: 0.5,            // RAPID 道具期間射擊間隔倍率
+};
+
+// M10 雙武器 ②鎖定齊射（Rez / Panzer Dragoon 式）：按住鎖定鍵 → 準星圓錐掃過的敵機
+// 依序被鎖（每 interval 幀鎖一個）→ 放開齊射導引飛彈，一鎖一發。
+// 同一目標可被重複鎖到「打死它所需的發數」為止（不浪費飛彈，大目標能吃多鎖）。
+// 同一齊射擊落第 n 架 → 該架分數 ×n（鼓勵一次掃多架）。
+export const LOCK = {
+  coneCos: 0.985,           // 鎖定圓錐 ±10°（比舊自動鎖 ±45° 窄很多：要「掃」過去）
+  range: 150,               // 最大鎖定距離
+  interval: 6,              // 每鎖一個所需幀數（0.1s）
+  maxLocks: [4, 5, 6, 8],   // 最大鎖數（依火力等級）
+  missileDmg: 3,            // 飛彈傷害
+  reload: 45,               // 齊射後重新裝填（幀，0.75s）
+  salvoGap: 3,              // 齊射逐發間隔（幀）
+  salvoMultCap: 8,          // 齊射倍率上限
+  reticleZ: 70,             // 鎖定範圍圈顯示距離（圈半徑 = tan(圓錐) × 距離）
+};
+
+// 導引飛彈飛行（轉向率；鎖定規則見 LOCK）。
 export const HOMING = {
-  turnRate: 0.78,      // 導引轉向率（每幀 lerp 係數，越大越跟手；0.78 鎖定感強）
-  lockConeCos: 0.707,  // 鎖定圓錐 ±45°（cos45°；M9.13 收窄 55→45，瞄準更精準）
-  lockRange: 140,      // 最大鎖定距離（拉遠配合敵機遠距生成）
+  turnRate: 0.78,      // 導引轉向率（每幀 lerp 係數）
+};
+
+// M10 翻滾閃避（barrel roll）：短暫無敵 + 朝輸入方向衝刺。
+// 3D chase cam 很難精準判斷前後深度 → 給玩家「時機」型的閃避工具，而不是只靠躲 0.6 半徑的碰撞球。
+export const ROLL = {
+  duration: 30,        // 翻滾動畫長度（幀）
+  iframes: 26,         // 無敵幀數
+  cooldown: 90,        // 冷卻（幀，1.5s）
+  impulse: 1.6,        // 衝刺初速（world units / frame，朝輸入方向）
+  decay: 0.9,          // 衝刺每幀衰減（總位移 ≈ impulse / (1-decay) = 16）
 };
 
 // 鏡頭（chase cam：機後向前視角）。
@@ -47,15 +83,6 @@ export const BULLET = {
   radius: 0.25,        // 碰撞球半徑
   visualLength: 1.0,   // 視覺模型長度（沿 z）
   maxCount: 64,        // 子彈池上限
-};
-
-// 飛彈傷害（傷害：單發 2（M9.12 強化），遠距離衰減——鼓勵逼近打。
-// dmg = base × (1 - (dist/falloffDist) × falloffMax)，下限 minMult。
-export const BULLET_DMG = {
-  base: 2,            // 近距離單發傷害
-  falloffDist: 140,   // 衰減距離（≈鎖定範圍；140 外全按 140 算）
-  falloffMax: 0.5,    // 最遠衰減 50%
-  minMult: 0.5,       // 傷害下限倍率
 };
 
 // 敵機（10 種：基礎 strafe/diver/weaver/sweeper/kamikaze + 近未來 drone/missile/gunship/turret + boss 大型）。
@@ -123,6 +150,16 @@ export const ENEMIES = {
     despawnZ: -999,      // boss 不 despawn
     xRange: 0,
   },
+  // boss 弱點（M10）：掛在 boss 上的可破壞部件。hp/位置/半徑由 bosses.js 的 BOSS_PODS 設定。
+  pod: {
+    hp: 20,
+    score: 500,
+    speed: 0,
+    hitboxRadius: 1.5,
+    spawnZ: 0,
+    despawnZ: -999,      // 跟 boss 同生同死
+    xRange: 0,
+  },
   // ---- 近未來新增（曙光合眾國）----
   drone: {
     hp: 2,
@@ -157,7 +194,7 @@ export const ENEMIES = {
     xRange: 10,
     fireInterval: 70,    // 每 70 幀（1.17s）發 spread
     spreadCount: 5,
-    spreadAngle: 0.4,
+    spreadAngle: 0.16,   // 相鄰夾角（rad；M10 扇形修正後真的會展開，0.4 會 ±46° 封死全場）
     bulletSpeed: 3.5,
   },
   turret: {
@@ -175,9 +212,9 @@ export const ENEMIES = {
   },
 };
 
-// 敵機血量關卡遞增（M9.16）：L1 ×1.0 → L6 ×2.0（每關 +0.2），後期敵機變硬、
+// 敵機血量關卡遞增（M9.16 → M10 減半）：L1 ×1.0 → L6 ×1.5（每關 +0.1），後期敵機變硬、
 // 防「火力吃滿清場太快」。boss 不適用（BOSS_MODES 各關獨立 HP）。
-export const ENEMY_HP_SCALE = { base: 1.0, perLevel: 0.2 };
+export const ENEMY_HP_SCALE = { base: 1.0, perLevel: 0.1 }; // M10：L6 ×1.5（有了鎖定齊射，不再靠堆血撐難度）
 
 // 敵方導引飛彈（missile 戰機發，朝玩家導引、可閃避）。
 export const ENEMY_MISSILE = {
@@ -522,25 +559,29 @@ export const ENEMY_BULLET = {
   maxCount: 64,
 };
 
-// boss 模式（6 關各不同）。
+// boss 模式（6 關各不同）。hp = 核心血量（M10 起另有弱點 pod，見 bosses.js BOSS_PODS）。
+// burst = 連發：burstCount 發、每發隔 burstGap 幀、每發重新瞄準（M10 前 burstGap 沒被讀，實為同時發扇形）。
 // move: sine 橫擺 / figure8 八字 / circle 圓周
 // fire: single 單發 / spread 三向扇 / burst 連發 / ring 環形
 // enrage: 殘血狂暴模式（hp ≤ 30% 觸發，換用更兇的彈型）
 export const BOSS_MODES = {
-  1: { hp: 50,  move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.5 } },
-  2: { hp: 70,  move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.5, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.6 } },
-  3: { hp: 90,  move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } },
-  4: { hp: 120, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.7, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
-  5: { hp: 70,  move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
-  6: { hp: 200, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
+  1: { hp: 180, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
+  2: { hp: 220, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
+  3: { hp: 260, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } },
+  4: { hp: 320, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
+  5: { hp: 240, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
+  6: { hp: 450, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
 };
 
 // L5 要塞門：固定建築持續朝玩家推進（飛機不能懸停，門會逼過來）。
 // 到 minZ 停在航道邊緣（純 DPS 賽，不會穿到背後變無法攻擊）。
 export const GATE = {
-  speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s，PW0 35s 可打死、PW1 15s）
+  speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s；砲塔 2×30 + 核心 240，PW1 有效 DPS ~12 → ~25s）
   minZ: 12,      // 推進下限（到航道邊緣就停，繼續開火）
 };
+
+// boss 裝甲（M10）：弱點 pod 還在時，核心只吃 dmgMul 倍傷害（打弱點才是正解）。
+export const BOSS_ARMOR = { dmgMul: 0.2 };
 
 // boss 狂暴通用倍率（hp ≤ 30% 觸發，只一次，到死為止）。
 export const BOSS_ENRAGE = {
@@ -585,14 +626,21 @@ export const STORAGE_KEY = 'stormstrike_highscore';
 export const COMBO = {
   window: 180,   // 3s（60fps 幀單位）
   maxMult: 5,
+  activeZ: 150,  // M10：只有射程內有敵機時 combo 才倒數（波間空檔不再吃掉 combo）
 };
 
-// 道具（擊落掉落、飄向玩家、碰到拾取）。
+// 道具（擊落掉落）。M10：不再自動飛向玩家——隨世界漂來、近距離才吸附，要主動飛過去拿。
 export const POWERUP = {
-  dropRate: 0.25,  // 擊落掉落機率
-  speed: 1.5,      // 朝玩家飄移速度
-  types: ['power', 'shield', 'cooldown'],
-  power:    { radius: 0.6, color: 0x44ff88 }, // 火力升級（冷卻 -0.08s/級，上限 3 級）
-  shield:   { radius: 0.6, color: 0x44aaff }, // 護盾（擋一次撞擊）
-  cooldown: { radius: 0.6, color: 0xffcc44 }, // 冷卻減半 10s
+  dropRate: 0.2,     // 擊落掉落機率（boss 弱點必掉 power）
+  drift: 0.7,        // 朝 -z 漂移速度（跟世界一起過來）
+  magnetRadius: 6,   // 吸附半徑
+  magnetSpeed: 1.2,  // 吸附速度
+  types: ['power', 'shield', 'rapid'],
+  power:  { radius: 0.9, color: 0x44ff88 }, // 火力升級（機砲管數 + 鎖定數，上限 3 級；死亡 -1 級）
+  shield: { radius: 0.9, color: 0x44aaff }, // 護盾（擋一次撞擊）
+  rapid:  { radius: 0.9, color: 0xffcc44 }, // 機砲射速 ×2，10s
+  rapidDuration: 600,
 };
+
+// 接關（M10）：接關分數歸零（街機慣例；高紀錄在 GAME OVER 當下已存）、火力 -1 級。
+export const CONTINUE = { resetScore: true };

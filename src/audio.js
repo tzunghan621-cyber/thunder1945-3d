@@ -34,10 +34,60 @@ function env(gainNode, t0, peak, decay) {
 }
 
 // ---- 音效 ----
-export function sfx(name) {
+// arg：lock = 第幾鎖（音高逐鎖上升）；salvo = 齊射發數。
+export function sfx(name, arg = 1) {
   if (!ctx) return;
   const t = ctx.currentTime;
   switch (name) {
+    case 'lock': { // 鎖定（短促高音，逐鎖升半音階 → 鎖滿有「蓄滿」感）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = 660 * Math.pow(2, (arg - 1) * 2 / 12);
+      env(g, t, 0.16, 0.07);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.08);
+      break;
+    }
+    case 'salvo': { // 齊射（噪音 whoosh，發數越多越長越響）
+      const dur = 0.25 + Math.min(arg, 8) * 0.04;
+      const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(600, t);
+      f.frequency.exponentialRampToValueAtTime(2400, t + dur);
+      const g = ctx.createGain();
+      env(g, t, 0.25 + Math.min(arg, 8) * 0.03, dur);
+      src.connect(f).connect(g).connect(masterGain);
+      src.start(t); src.stop(t + dur);
+      break;
+    }
+    case 'roll': { // 翻滾（低→高掃頻 swish）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(180, t);
+      o.frequency.exponentialRampToValueAtTime(720, t + 0.25);
+      env(g, t, 0.2, 0.28);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.3);
+      break;
+    }
+    case 'armor': { // 打在裝甲上（悶響，告訴玩家打錯地方）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+      env(g, t, 0.2, 0.09);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.1);
+      break;
+    }
     case 'fire': { // 短促上升音（發射）
       const o = ctx.createOscillator();
       const g = ctx.createGain();

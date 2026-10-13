@@ -10,10 +10,31 @@ import * as THREE from 'three';
 import { G, comboMult } from './game.js';
 import { ENEMIES, ENEMY_MISSILE, COMBO, WORLD, ENEMY_HP_SCALE } from './config.js';
 import { scene } from './three-setup.js';
-import { maybeDrop } from './powerups.js';
+import { maybeDrop, spawnPowerup } from './powerups.js';
 import { spawnExplosion } from './particles.js';
-import { fireSingle, updateEnemyBullets, resetEnemyBullets } from './enemyBullets.js';
-import { buildBossMesh, initBoss, updateBoss, setCarrierSpawnCallback } from './bosses.js';
+import { fireFan, updateEnemyBullets, resetEnemyBullets } from './enemyBullets.js';
+import { buildBossMesh, initBoss, updateBoss, setCarrierSpawnCallback, getPodDefs, buildPodMesh, podWorldPos, BOSS_SCALE } from './bosses.js';
+import { emit } from './events.js';
+
+// 一般敵機視覺放大（hitbox 不變）：chase cam 遠距離敵機只剩幾個像素，看不清威脅。
+const ENEMY_VISUAL_SCALE = 1.35;
+
+/** 從場景移除並釋放 GPU 資源（每架敵機的幾何/材質都是 spawn 時新建的，不共享）。 */
+function disposeMesh(mesh) {
+  scene.remove(mesh);
+  mesh.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+}
+
+/** 從 G.enemies 移除敵機（不計分）。 */
+function removeEnemy(e, i = G.enemies.indexOf(e)) {
+  e.mesh.visible = false;
+  disposeMesh(e.mesh);
+  if (e.healthBar) { e.healthBar.group.visible = false; disposeMesh(e.healthBar.group); }
+  if (i >= 0) G.enemies.splice(i, 1);
+}
 // 再匯出（main.js 從 enemies.js 取敵機子彈更新/清空）
 export { updateEnemyBullets, resetEnemyBullets };
 
@@ -136,8 +157,9 @@ function buildEnemyMesh(type) {
 
 /** 更新所有敵機（按型別推進 + boss 發子彈 + despawn）。dt 為幀單位。 */
 export function updateEnemies(dt) {
-  // combo 倒數：window 內沒擊落就歸零
-  if (G.combo > 0) {
+  // combo 倒數：window 內沒擊落就歸零。只有射程內有敵機時才倒數——
+  // 波間空檔/敵機還在遠方飛來時不扣（combo 該反映打得好不好，不是關卡節奏）。
+  if (G.combo > 0 && G.enemies.some(e => e.pos.z < COMBO.activeZ)) {
     G.comboTimer -= dt;
     if (G.comboTimer <= 0) G.combo = 0;
   }
@@ -162,9 +184,7 @@ export function updateEnemies(dt) {
         e.pos.x += e.dirX * s.speed * dt;
         e.pos.z -= s.speed * 0.3 * dt;
         if (Math.abs(e.pos.x) > s.xRange + 5) {
-          e.mesh.visible = false;
-          scene.remove(e.mesh);
-          G.enemies.splice(i, 1);
+          removeEnemy(e, i);
           continue;
         }
         break;
@@ -193,10 +213,18 @@ export function updateEnemies(dt) {
         e.fireTimer = (e.fireTimer || 0) + dt;
         if (e.fireTimer >= s.fireInterval) {
           e.fireTimer = 0;
-          const dx = G.px - e.pos.x, dy = G.py - e.pos.y, dz = G.pz - e.pos.z;
-          const d = Math.hypot(dx, dy, dz) || 1;
-          fireSingle(e.pos.x, e.pos.y, e.pos.z, dx / d, dy / d, dz / d, s.bulletSpeed);
+          fireFan(e.pos.x, e.pos.y, e.pos.z, G.px, G.py, G.pz, 1, 0, s.bulletSpeed);
         }
+        break;
+      case 'pod':
+        // boss 弱點：跟著 boss 走（L6 軌道核心的砲台繞核心公轉）；boss 消失則一起移除
+        if (!G.enemies.includes(e.parent)) { removeEnemy(e, i); continue; }
+        podWorldPos(e.parent, e.def, e.pos);
+        if (e.def.fires && e.parent.podFire) {
+          e.fireTimer = (e.fireTimer || 0) + dt;
+          if (e.fireTimer >= e.def.fires) { e.fireTimer = 0; fireFan(e.pos.x, e.pos.y, e.pos.z, G.px, G.py, G.pz, 1, 0, 4.5); }
+        }
+        e.mesh.scale.setScalar(1 + Math.sin(G.time * 0.2 + e.def.x) * 0.12); // 脈動（弱點提示）
         break;
       case 'boss':
         updateBoss(e, dt); // 移動 + 發射 + 狂暴 + 血條（bosses.js）
@@ -205,7 +233,7 @@ export function updateEnemies(dt) {
     e.mesh.position.copy(e.pos);
     // 姿態：banking（橫向速度→傾斜）+ pitch（垂直速度→機頭俯仰），飛機感
     // turret 固定（lookAt 砲管）、boss 大型（船/門/球不 banking）→ 排除
-    if (e.type !== 'turret' && e.type !== 'boss') {
+    if (e.type !== 'turret' && e.type !== 'boss' && e.type !== 'pod') {
       e._prevX = (e._prevX === undefined) ? e.pos.x : e._prevX;
       e._prevY = (e._prevY === undefined) ? e.pos.y : e._prevY;
       const dx = e.pos.x - e._prevX;
@@ -216,11 +244,7 @@ export function updateEnemies(dt) {
       e.mesh.rotation.x = dy * 0.3;  // pitch（上升機頭上）
       if (e.type === 'diver' || e.type === 'kamikaze') e.mesh.rotation.x += 0.35; // 衝鋒機頭朝下
     }
-    if (e.type !== 'boss' && e.pos.z < s.despawnZ) {
-      e.mesh.visible = false;
-      scene.remove(e.mesh);
-      G.enemies.splice(i, 1);
-    }
+    if (e.type !== 'boss' && e.pos.z < s.despawnZ) removeEnemy(e, i);
   }
 }
 
@@ -228,6 +252,7 @@ export function updateEnemies(dt) {
 export function spawnEnemy(type, opts = {}) {
   const s = ENEMIES[type];
   const mesh = buildEnemyMesh(type);
+  if (type !== 'boss') mesh.scale.setScalar(ENEMY_VISUAL_SCALE);
   let x = opts.x !== undefined ? opts.x : (Math.random() * 2 - 1) * s.xRange;
   let y = opts.y !== undefined ? opts.y : 4 + Math.random() * 10;
   // 生成深度隨機化（打破「敵機都同一距離出現」的固定感）
@@ -245,6 +270,7 @@ export function spawnEnemy(type, opts = {}) {
     hp: type === 'boss' ? s.hp : Math.ceil(s.hp * (ENEMY_HP_SCALE.base + (G.level - 1) * ENEMY_HP_SCALE.perLevel)),
     radius: s.hitboxRadius,
     score: s.score,
+    waveTag: G.waveTag, // 所屬波次（waves.js 判斷清場）
   };
   if (type === 'diver' || type === 'kamikaze') {
     const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
@@ -256,6 +282,7 @@ export function spawnEnemy(type, opts = {}) {
   scene.add(mesh);
   if (type === 'boss') initBoss(e); // bosses.js：模式/血量/血條/碰撞盒/材質記錄
   G.enemies.push(e);
+  if (type === 'boss') spawnPods(e);
   // boss 登場：伴隨護衛雜兵（分散在 boss 兩側，與 boss 同深度）
   if (type === 'boss') {
     const guards = BOSS_GUARDS[G.level] || [];
@@ -277,67 +304,80 @@ export function spawnEnemy(type, opts = {}) {
   return e;
 }
 
-/** 敵機被擊毀（碰撞模組呼叫）。回傳分數。 */
-export function killEnemy(e) {
+/** 生成 boss 弱點（M10）。弱點是獨立的 enemy 實體（type 'pod'），
+ *  因此鎖定/導引/碰撞/計分全部沿用一般敵機流程，不必另寫一套。 */
+function spawnPods(boss) {
+  const defs = getPodDefs(G.level);
+  boss.podsAlive = defs.length;
+  for (const def of defs) {
+    const mesh = buildPodMesh(def);
+    const pod = {
+      type: 'pod',
+      mesh,
+      pos: new THREE.Vector3(),
+      parent: boss,
+      def,
+      hp: def.hp,
+      radius: def.r * BOSS_SCALE,
+      score: ENEMIES.pod.score,
+      waveTag: boss.waveTag,
+    };
+    podWorldPos(boss, def, pod.pos);
+    mesh.position.copy(pod.pos);
+    scene.add(mesh);
+    G.enemies.push(pod);
+  }
+}
+
+/** 敵機被擊毀（碰撞模組呼叫）。salvoMult = 同一齊射第 n 架的倍率（機砲擊落 = 1）。回傳分數。 */
+export function killEnemy(e, salvoMult = 1) {
   // combo：擊落 +1、重設倒數、按倍率計分
   G.combo += 1;
   G.comboTimer = COMBO.window;
-  const mult = comboMult();
-  const pts = e.score * mult;
+  const pts = e.score * comboMult() * salvoMult;
   G.score += pts;
-  G.killCount++; // 特效偵測（main.js 讀增量觸發震動）
-  maybeDrop(e.pos.x, e.pos.y, e.pos.z); // 擊落掉落道具
-  e.mesh.visible = false;
-  scene.remove(e.mesh);
-  // boss 血條移除
-  if (e.healthBar) { e.healthBar.group.visible = false; scene.remove(e.healthBar.group); }
-  const i = G.enemies.indexOf(e);
-  if (i >= 0) G.enemies.splice(i, 1);
-  // boss 死：清場剩餘護衛雜兵（避免殘留到下一波）
+  G.killCount++;
+  spawnExplosion(e.pos.x, e.pos.y, e.pos.z, e.type === 'pod' ? 0xffcc33 : 0xff8844);
+  if (e.type === 'pod') {
+    spawnPowerup('power', e.pos.x, e.pos.y, e.pos.z); // 打掉弱點必掉火力
+    const b = e.parent;
+    b.podsAlive = Math.max(0, (b.podsAlive || 0) - 1);
+    if (e.def.role === 'catapult') b.catapults = Math.max(0, (b.catapults || 0) - 1);
+    emit('podDestroyed', { boss: b, role: e.def.role });
+    if (b.podsAlive === 0) emit('coreExposed', b);
+  } else if (e.type !== 'boss') {
+    maybeDrop(e.pos.x, e.pos.y, e.pos.z);
+  }
+  emit('kill', { enemy: e, pts, salvoMult });
+  removeEnemy(e);
+  // boss 死：清場剩餘護衛雜兵與弱點（避免殘留到下一波）
   if (e.type === 'boss') clearGuards();
   return pts;
 }
 
-/** 清場所有護衛雜兵（boss 死時呼叫）。 */
+/** 清場所有護衛雜兵與弱點（boss 死時呼叫）。 */
 function clearGuards() {
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
-    if (e.isGuard) {
+    if (e.isGuard || e.type === 'pod') {
       spawnExplosion(e.pos.x, e.pos.y, e.pos.z, 0xff8844);
-      e.mesh.visible = false;
-      scene.remove(e.mesh);
-      G.enemies.splice(i, 1);
+      removeEnemy(e, i);
     }
   }
 }
 
 /** 重置（重開遊戲時清空）。 */
 export function resetEnemies() {
-  for (const e of G.enemies) {
-    e.mesh.visible = false;
-    scene.remove(e.mesh);
-    if (e.healthBar) { e.healthBar.group.visible = false; scene.remove(e.healthBar.group); }
-  }
-  G.enemies.length = 0;
+  for (let i = G.enemies.length - 1; i >= 0; i--) removeEnemy(G.enemies[i], i);
   resetEnemyBullets();
   resetEnemyMissiles();
 }
 
 // ---- 敵機子彈池 + fireSingle 已抽到 enemyBullets.js（gunship/turret/boss 共用）----
 
-/** 炮艇 spread 重彈（朝玩家扇形展開）。 */
+/** 炮艇 spread 重彈（朝玩家水平扇形展開）。 */
 function fireGunshipBullets(e, s) {
-  const x = e.pos.x, y = e.pos.y, z = e.pos.z;
-  const dx = G.px - x, dy = G.py - y, dz = G.pz - z;
-  const d = Math.hypot(dx, dy, dz) || 1;
-  const bx = dx / d, by = dy / d, bz = dz / d;
-  const n = s.spreadCount || 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i - (n - 1) / 2) * s.spreadAngle;
-    const rx = bx * Math.cos(a) - by * Math.sin(a);
-    const ry = bx * Math.sin(a) + by * Math.cos(a);
-    fireSingle(x, y, z, rx, ry, bz, s.bulletSpeed);
-  }
+  fireFan(e.pos.x, e.pos.y, e.pos.z, G.px, G.py, G.pz, s.spreadCount || 5, s.spreadAngle, s.bulletSpeed);
 }
 
 // ---- 敵方導引飛彈（missile 戰機發，朝玩家導引、可閃避）----
@@ -365,6 +405,7 @@ function fireEnemyMissile(x, y, z) {
   const b = {
     mesh,
     pos: new THREE.Vector3(x, y, z),
+    prev: new THREE.Vector3(x, y, z), // swept 碰撞用
     vel: new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed),
     life: ENEMY_MISSILE.lifetime,
     homing: ENEMY_MISSILE.homing, // 導引窗口（2s 後直線飛）
@@ -375,6 +416,7 @@ function fireEnemyMissile(x, y, z) {
   G.enemyMissiles.push(b);
 }
 
+const _emTarget = new THREE.Vector3();
 /** 更新敵方導引飛彈（朝玩家導引）。dt 為幀單位。 */
 export function updateEnemyMissiles(dt) {
   for (let i = G.enemyMissiles.length - 1; i >= 0; i--) {
@@ -385,9 +427,10 @@ export function updateEnemyMissiles(dt) {
       // 導引：vel 朝玩家方向轉向（turnRate）
       const dx = G.px - b.pos.x, dy = G.py - b.pos.y, dz = G.pz - b.pos.z;
       const d = Math.hypot(dx, dy, dz) || 1;
-      const target = new THREE.Vector3(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed);
-      b.vel.lerp(target, ENEMY_MISSILE.turnRate * dt);
+      _emTarget.set(dx / d, dy / d, dz / d).multiplyScalar(ENEMY_MISSILE.speed);
+      b.vel.lerp(_emTarget, 1 - Math.pow(1 - ENEMY_MISSILE.turnRate, dt)); // 幀率無關
     }
+    b.prev.copy(b.pos);
     b.pos.addScaledVector(b.vel, dt);
     b.life -= dt;
     if (b.life <= 0 || b.pos.z < -20) {
