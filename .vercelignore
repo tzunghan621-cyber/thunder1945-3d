@@ -1,0 +1,8 @@
+# 部署只需要 index.html + src/（純靜態，three.js 走 CDN）。
+# 排除本地開發/測試用檔案：Claude Code worktree 副本、CDP 測試工具、設計文件。
+.claude
+tools
+docs
+lib
+assets
+*.md
