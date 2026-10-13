@@ -21,9 +21,7 @@ export const G = {
   highScore: parseInt(safeGetStorage(STORAGE_KEY, '0'), 10) || 0,
   combo: 0,        // 連續擊落數
   comboTimer: 0,   // combo 倒數（歸零前）
-  killCount: 0,    // 累計擊落數（特效偵測增量用）
-  hitCount: 0,     // 累計命中數（含未擊落；打擊回饋偵測增量用）
-  enrageCount: 0,  // 累計 boss 狂暴觸發數（特效偵測增量用）
+  killCount: 0,    // 累計擊落數（統計 / 測試用；回饋走 events.js 的 'kill' 事件）
   lives: 3,
   level: 1,
   waveTag: 0,      // 目前波次標記（waves.js）

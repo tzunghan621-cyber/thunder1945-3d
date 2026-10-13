@@ -1,6 +1,10 @@
 // ============================================================
-//  main.js — 遊戲迴圈（Three.js render loop）+ 狀態切換。
-//  dt 正規化到 60fps 幀單位，cap 3x 防 spiral of death。
+//  main.js — 遊戲迴圈 + 狀態切換 + chase cam + 事件 → 回饋（音效/震動/toast）。
+//  每幀：loop() → update(dt)（遊戲邏輯，只在 playing 時跑）→ draw()（鏡頭/影子/特效/渲染/HUD，永遠跑）。
+//  update 順序：玩家 → 鎖定/機砲 → 波次 → 子彈 → 敵機 → 敵彈 → 道具 → 碰撞 → 粒子 → 環境。
+//  dt 單位是「幀」（60fps 時 dt=1；所有速度/計時都以幀為單位），cap 3 防 spiral of death。
+//  回饋走 events.js：邏輯模組 emit('kill' | 'hit' | 'lock' | 'salvo' | 'roll' | 'enrage' |
+//  'bossSpawn' | 'podDestroyed' | 'coreExposed' | 'playerHit')，本檔 on() 播音效/震動/提示。
 // ============================================================
 import * as THREE from 'three';
 import { G, safeSetStorage } from './game.js';
@@ -59,11 +63,8 @@ async function init() {
   const lookOffset = new THREE.Vector3(0, 0, CAMERA.lookAhead);
   const shakeTmp = new THREE.Vector3();
   let clearTimer = 0; // levelclear 倒數
-  let _prevLives = 3; // 受擊偵測
   let _prevPaused = false; // 暫停偵測（音樂暫停/恢復）
   let _prevLevel = 0; // 切關偵測（banner；初始 0 讓首關也顯示）
-  let _prevEnrage = 0; // boss 狂暴偵測（警報/震動/紅邊）
-  let _prevBoss = 0; // boss 登場偵測（名字 banner）
   let _prevState = G.state; // 狀態切換偵測（高紀錄存檔）
 
   /** 高紀錄存檔（gameover/victory 時寫入 localStorage）。 */
@@ -97,23 +98,6 @@ async function init() {
     updateEnemyMissiles(dt);
     updatePowerups(dt);
     checkCollisions();
-    // boss 狂暴偵測（警報 + 震動；血條變黃 + 機身變紅由 enemies.js 處理）
-    const dEnrage = G.enrageCount - _prevEnrage;
-    if (dEnrage > 0) {
-      screenShake(4);
-      sfx('enrage');
-    }
-    _prevEnrage = G.enrageCount;
-    // boss 登場偵測（名字 banner）
-    const bossCount = G.enemies.filter(e => e.type === 'boss').length;
-    if (bossCount > 0 && _prevBoss === 0) {
-      const bn = BOSS_NAMES[G.level - 1] || { name: 'BOSS', kind: '' };
-      showToast(`⚠ ${bn.name}（${bn.kind}）— 先擊破發光弱點`, '#ff5544');
-    }
-    _prevBoss = bossCount;
-    // 受擊偵測（lives 減少）
-    if (G.lives < _prevLives) sfx('hit');
-    _prevLives = G.lives;
     updateParticles(dt);
     updateEnvironment(dt);
   }
@@ -201,6 +185,12 @@ async function init() {
     else showToast(`弱點擊破！剩 ${boss.podsAlive}`, '#ffcc33');
   });
   on('coreExposed', () => { showToast('裝甲解除 — 核心暴露！', '#ff5544'); screenShake(5); });
+  on('bossSpawn', () => {
+    const bn = BOSS_NAMES[G.level - 1] || { name: 'BOSS', kind: '' };
+    showToast(`⚠ ${bn.name}（${bn.kind}）— 先擊破發光弱點`, '#ff5544');
+  });
+  on('enrage', () => { screenShake(4); sfx('enrage'); }); // 血條變黃 + 機身變紅在 bosses.js
+  on('playerHit', () => sfx('hit'));                       // 扣命（護盾擋下不算）
 
   // 關卡完成回呼（waves.js 最後一波完成時呼叫）
   setLevelCompleteCallback((completedLevel) => {
@@ -254,7 +244,6 @@ async function init() {
     resetWaves(fresh ? 1 : G.level); // 接關：從當前關；全新：第 1 關
     resetParticles();
     resetPowerups();
-    _prevLives = G.lives;
     setEnvironmentLevel(getLevel());
     _prevLevel = 0; // 強制顯示本關 banner
   };

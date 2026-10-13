@@ -9,9 +9,9 @@ import { G } from './game.js';
 import { pauseAudio } from './audio.js';
 import { INPUT } from './config.js';
 
-// 測試模式：?test=1&debug=1 按 1-6 生成各型敵機（strafe/diver/weaver/sweeper/kamikaze/boss）
+// 測試模式：?test=1&debug=1 按數字鍵生成各型敵機（1-9 一般敵機、0 = 當關 boss）
 const TEST_MODE = new URLSearchParams(location.search).has('test');
-const TEST_TYPES = ['strafe', 'diver', 'weaver', 'sweeper', 'kamikaze', 'boss'];
+const TEST_TYPES = ['strafe', 'diver', 'weaver', 'sweeper', 'kamikaze', 'drone', 'missile', 'gunship', 'turret', 'boss'];
 
 const JOY_RADIUS = INPUT.joyRadius;
 
@@ -27,7 +27,7 @@ window.addEventListener('keydown', e => {
   if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
   // 測試模式：1-6 生成各型敵機（需 ?debug=1 暴露 __spawnEnemy）
   if (TEST_MODE && G.state === 'playing' && window.__spawnEnemy) {
-    const idx = '123456'.indexOf(e.key);
+    const idx = '1234567890'.indexOf(e.key);
     if (idx >= 0) window.__spawnEnemy(TEST_TYPES[idx]);
   }
   if (e.key === 'Enter' && G.state === 'menu') { G.state = 'playing'; }

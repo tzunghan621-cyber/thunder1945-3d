@@ -1,5 +1,6 @@
 // ============================================================
-//  ui.js — HUD + 選單 overlay（DOM，2D 疊在 WebGL 之上）。
+//  ui.js — HUD + 選單/過關/GameOver overlay + 震動/閃白/toast（DOM，疊在 WebGL 之上）。
+//  畫面文字（操作說明、劇情）都在這裡；關卡/boss 名稱在 config.js。
 // ============================================================
 import { G, comboMult } from './game.js';
 import { getWave, getLevel, getWaveTotal } from './waves.js';

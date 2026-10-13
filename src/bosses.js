@@ -1,10 +1,12 @@
 // ============================================================
-//  bosses.js — boss 獨立模組（6 關各異）。
-//  每關 boss 有獨立幾何（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心）
-//  + 獨立行為（移動 sine/figure8/circle + 發射 single/spread/burst/ring
-//  + 狂暴）。enemies.js 的 type==='boss' 分支 delegate 到本模組，
-//  遊戲邏輯仍依賴 e.pos + e.radius（碰撞盒與視覺分離）。
-//  換 GLTF 只改 buildBossMesh（M8）。
+//  bosses.js — boss：6 種幾何 + 行為 + 弱點 + 血條。
+//  「哪一關出哪一隻」= LEVEL_BOSS（種別 key）；幾何/碰撞/高度/弱點/血條高度都以種別查表。
+//  數值（血量/移動/彈型/狂暴）在 config.js BOSS_MODES（以關卡為 key：難度跟關卡走）。
+//  行為：移動 sine/figure8/circle、發射 single/spread/burst/ring、hp ≤30% 狂暴、
+//        弱點 pod（BOSS_PODS）在時核心減傷且不可鎖；種別特例：gate 持續推進、
+//        carrier 彈射器放飛機、orbital 環砲公轉。
+//  enemies.js 的 type==='boss' 委派到本模組；邏輯只依賴 e.pos + e.radius。
+//  換 GLTF：替換 BOSS_BUILDERS 的函式（回傳 Group），其餘不動。
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
@@ -12,6 +14,7 @@ import { ENEMIES, BOSS_MODES, BOSS_ENRAGE, GATE, WORLD } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { fireFan } from './enemyBullets.js';
 import { mergeGroup } from './models.js';
+import { emit } from './events.js';
 
 // 航母放飛機回呼（enemies.js 註冊；updateBoss 定期呼叫 spawn diver 朝玩家衝）
 let _carrierSpawnCb = null;
@@ -366,7 +369,7 @@ export function updateBoss(e, dt) {
   // 狂暴偵測
   if (!e.enraged && e.hp <= e.maxHp * BOSS_ENRAGE.hpThreshold) {
     e.enraged = true;
-    G.enrageCount++;
+    emit('enrage', e);
     if (m.enrage) {
       m.fire = m.enrage.fire;
       if (m.enrage.spreadCount) m.spreadCount = m.enrage.spreadCount;

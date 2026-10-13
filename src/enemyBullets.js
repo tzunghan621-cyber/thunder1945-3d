@@ -1,7 +1,8 @@
 // ============================================================
-//  enemyBullets.js — 敵機子彈（object pool）。
-//  獨立於 enemies.js / bosses.js：任何敵方單位（gunship/turret/boss）
-//  都 import fireSingle 發射，共用同一池。
+//  enemyBullets.js — 敵機子彈（資料陣列 G.enemyBullets + 發光點渲染）。
+//  任何敵方單位（gunship/turret/boss/弱點）都用這裡發射：
+//    fireSingle(位置, 單位方向, 速度)            — 單發
+//    fireFan(位置, 目標位置, 發數, 夾角, 速度)    — 朝目標的水平扇形（n=1 即瞄準單發）
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';

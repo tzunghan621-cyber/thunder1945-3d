@@ -85,4 +85,3 @@ function setDpr(v) {
   for (const fn of _resizeCbs) fn();
   _acc = 0; _n = 0; _cool = 60; // 換解析度後冷卻 1s 再量
 }
-export function getDpr() { return dpr; }

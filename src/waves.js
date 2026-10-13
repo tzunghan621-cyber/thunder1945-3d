@@ -6,11 +6,11 @@
 //  M10 前只看「事件發完」：敵機還在飛來就進下一波，6 波 + boss 約 15 秒內全部疊上場。
 //  最後一波完成（boss 死）→ 呼叫 onLevelComplete（main.js 推進關卡/勝利）。
 // ============================================================
-import { WAVE } from './config.js';
+import { WAVE, LEVEL_NAMES } from './config.js';
 import { spawnEnemy } from './enemies.js';
 import { G } from './game.js';
 
-export const TOTAL_LEVELS = 6;
+export const TOTAL_LEVELS = LEVEL_NAMES.length; // 關卡數 = 關卡名稱表長度（新增關卡見 docs/DEV-GUIDE.md）
 
 // wave 狀態
 let waves = [];

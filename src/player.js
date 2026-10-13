@@ -1,7 +1,7 @@
 // ============================================================
 //  player.js — 玩家機（3D）。
 //  模型抽象層：models.js 的 buildPlayerJet() 回傳程序化幾何 Object3D；
-//  之後換 GLTF 只改此處（getMesh() 回傳 GLTFLoader 載入的 Object3D），
+//  之後換 GLTF 只改 models.js 的 buildPlayerJet（回傳 GLTFLoader 載入的 Object3D），
 //  遊戲邏輯（移動/碰撞）只依賴 pos + hitbox，不碰視覺模型。
 // ============================================================
 import * as THREE from 'three';

@@ -5,7 +5,7 @@
 //     （受光零件一個、自發光零件一個），顏色寫進頂點色。
 //     一架敵機 6~10 次 draw call → 1~2 次；boss 10~20 次 → 2 次。
 //     零件寫法不變（照樣用 BoxGeometry/ConeGeometry 拼），可讀性不受影響。
-//  ② 統一 low-poly flat shading 風格（非索引幾何 + 面法線）。
+//  ② 統一 low-poly flat shading 風格（法線由 shader 以螢幕空間導數求得，幾何不存法線）。
 //  ③ 一般敵機的合併幾何依型別快取，同型別共用幾何與材質（userData.shared，移除時不 dispose）。
 //  ④ 玩家機 / 敵機的近未來噴射機造型（取代二戰螺旋槳機剪影）。
 //  換 GLTF：替換 buildXxx 回傳的 Group 即可，邏輯層只讀 pos + radius。

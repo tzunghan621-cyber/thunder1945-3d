@@ -14,16 +14,20 @@
 //        api.sleep(ms)
 //        api.state             回傳 {px,py,state,...}（需 ?debug=1）
 //
-//  環境：Chrome 在 C:\Program Files\Google\Chrome\Application\chrome.exe
+//  環境：Chrome 預設 C:\Program Files\Google\Chrome\Application\chrome.exe（CHROME 環境變數可改）
+//        截圖存 SCRATCH（預設 系統暫存/stormstrike-cdp），每次跑完會印出路徑
 // ============================================================
+
 import { spawn, execSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import fs from 'node:fs';
 import path from 'node:path';
-
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+import os from 'node:os';
+// 環境變數可覆寫：CHROME（Chrome 執行檔）、CDP_PORT（除錯埠，同時跑兩個要錯開）、SCRATCH（截圖/暫存目錄）
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = process.env.CDP_PORT || '9333';
-const SCRATCH = 'C:/Users/USER/AppData/Local/hermes/cache/scratch';
+const SCRATCH = process.env.SCRATCH || path.join(os.tmpdir(), 'stormstrike-cdp');
+fs.mkdirSync(SCRATCH, { recursive: true });
 const USERDATA = path.join(SCRATCH, 'cdp-chrome-' + Date.now());
 
 async function getWsUrl() {

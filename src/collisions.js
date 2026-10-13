@@ -44,7 +44,6 @@ function damageEnemy(e, dmg, salvo) {
     spawnHitSpark(e.pos.x, e.pos.y + 1, e.pos.z - e.radius * 0.8, 0x66bbff); // 藍色火花 = 打在裝甲上
   }
   e.hp -= dmg;
-  G.hitCount++;
   if (e.hp <= 0) {
     let mult = 1;
     if (salvo) { salvo.kills++; mult = Math.min(salvo.kills, LOCK.salvoMultCap); }
@@ -169,6 +168,7 @@ function playerHit(sx, sy, shielded = true) {
     return false;
   }
   G.lives -= 1;
+  emit('playerHit');
   G.pInvincible = 90; // 1.5s 無敵
   if (G.lives > 0) { G.combo = 0; G.comboTimer = 0; } // 非致命受擊中斷 combo；致命（死）保留 combo 供接關
   spawnExplosion(player.pos.x, player.pos.y, player.pos.z, 0x66aaff);

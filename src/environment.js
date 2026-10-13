@@ -5,7 +5,7 @@
 //  - 地面：波浪/法線/反光/格線全在 GPU（M11 前 CPU 每幀改 4225 個頂點）
 //  - 天空：單一穹頂 shader（漸層 + 太陽 + 星星 + 閃電提亮），地平線色 = 霧色 → 無接縫
 //  - 雲：Points 公告板 1 draw call；雨：LineSegments 1 draw call
-//  - 道具：每件合併成 ≤2 mesh、共用材質；排成「兩側連續街景」循環捲動
+//  - 道具：兩側連續排列循環捲動；每 CHUNK 長度同一側的所有道具合併成 ≤2 mesh（分段合併）
 //
 //  場景合理性（M11 檢討）：
 //  L1 外海巡邏：白天外海、島嶼 + 浮標
@@ -21,37 +21,38 @@ import { WORLD } from './config.js';
 import { mergeParts, assemble, glowMaterial } from './models.js';
 import { createGlowLayer } from './fx.js';
 
-// ---- 各關主題 ----
-// ground: 0 海 / 1 平靜水面（港灣/運河）/ 2 金屬甲板 / 3 能量格網
+// ---- 各關主題（新增關卡：THEMES 與 LAYOUTS 各加一筆）----
+// ground: 0 海 / 1 平靜水面（港灣/運河）/ 2 金屬甲板 / 3 能量格網；wave = 浪高倍率；shadowY = 影子高度（略高於浪頭）
+// sun = 畫面上太陽方向（天空圓盤/水面碎光/rim 光）；disc = 畫不畫太陽圓盤；stars = 星星亮度；grid = 甲板邊燈/格網顏色
 const THEMES = [
   { // L1 外海巡邏（晴）
     top: 0x2f7fd6, horizon: 0xbfe3f5, fogNear: 90, fogFar: 320, deep: 0x0b3f63, sky: 0x8cc8ea,
-    ground: 0, wave: 1.0, sun: [0.3, 0.22, 0.93], disc: 1, sunCol: 0xfff1d6, sunI: 2.4, hemiSky: 0xd8ecff, hemiGround: 0x1d4a66, hemiI: 1.1,
+    ground: 0, wave: 1.0, shadowY: 0.8, sun: [0.3, 0.22, 0.93], disc: 1, sunCol: 0xfff1d6, sunI: 2.4, hemiSky: 0xd8ecff, hemiGround: 0x1d4a66, hemiI: 1.1,
     cloud: 0xffffff, cloudOp: 0.85, clouds: 14, cloudY: 45, stars: 0, grid: 0x000000,
   },
   { // L2 風暴走廊
     top: 0x1b222c, horizon: 0x4a5866, fogNear: 50, fogFar: 230, deep: 0x07141e, sky: 0x3c4a58,
-    ground: 0, wave: 2.4, sun: [-0.2, 0.3, 0.9], disc: 0, sunCol: 0xa8b8d0, sunI: 0.9, hemiSky: 0x8a9aae, hemiGround: 0x0c1820, hemiI: 1.0,
+    ground: 0, wave: 2.4, shadowY: 1.8, sun: [-0.2, 0.3, 0.9], disc: 0, sunCol: 0xa8b8d0, sunI: 0.9, hemiSky: 0x8a9aae, hemiGround: 0x0c1820, hemiI: 1.0,
     cloud: 0x3a4450, cloudOp: 0.95, clouds: 22, cloudY: 30, stars: 0, grid: 0x000000,
   },
   { // L3 港口接舷（陰天午後）
     top: 0x4f7fa6, horizon: 0xb8c8d2, fogNear: 70, fogFar: 270, deep: 0x123a50, sky: 0x8aa8bc,
-    ground: 1, wave: 0.45, sun: [0.45, 0.2, 0.87], disc: 1, sunCol: 0xffe4c0, sunI: 2.0, hemiSky: 0xd0e0ee, hemiGround: 0x2a3a40, hemiI: 1.05,
+    ground: 1, wave: 0.45, shadowY: 0.45, sun: [0.45, 0.2, 0.87], disc: 1, sunCol: 0xffe4c0, sunI: 2.0, hemiSky: 0xd0e0ee, hemiGround: 0x2a3a40, hemiI: 1.05,
     cloud: 0xe6edf2, cloudOp: 0.8, clouds: 12, cloudY: 48, stars: 0, grid: 0x000000,
   },
   { // L4 城市深處（黃昏）
     top: 0x2a2850, horizon: 0xd8835a, fogNear: 60, fogFar: 240, deep: 0x0d1424, sky: 0x8a5a6a,
-    ground: 1, wave: 0.18, sun: [-0.15, 0.06, 0.99], disc: 1, sunCol: 0xffa060, sunI: 2.2, hemiSky: 0xb08aa8, hemiGround: 0x1a1420, hemiI: 0.95,
+    ground: 1, wave: 0.18, shadowY: 0.25, sun: [-0.15, 0.06, 0.99], disc: 1, sunCol: 0xffa060, sunI: 2.2, hemiSky: 0xb08aa8, hemiGround: 0x1a1420, hemiI: 0.95,
     cloud: 0xc07a70, cloudOp: 0.7, clouds: 10, cloudY: 55, stars: 0.3, grid: 0x000000,
   },
   { // L5 天穹外環（高空夜，要塞甲板）
     top: 0x060a18, horizon: 0x2a3a5c, fogNear: 55, fogFar: 230, deep: 0x2a3038, sky: 0x3a4a68,
-    ground: 2, wave: 0, sun: [0.3, 0.5, 0.8], disc: 0, sunCol: 0xb8c8ff, sunI: 1.5, hemiSky: 0x7a8ab8, hemiGround: 0x1a1e26, hemiI: 1.0,
+    ground: 2, wave: 0, shadowY: 0.08, sun: [0.3, 0.5, 0.8], disc: 0, sunCol: 0xb8c8ff, sunI: 1.5, hemiSky: 0x7a8ab8, hemiGround: 0x1a1e26, hemiI: 1.0,
     cloud: 0x2a3450, cloudOp: 0.0, clouds: 0, cloudY: 50, stars: 1, grid: 0xffb030,
   },
   { // L6 天穹核心（太空）
     top: 0x02030a, horizon: 0x1a0c2a, fogNear: 50, fogFar: 210, deep: 0x05040c, sky: 0x2a1040,
-    ground: 3, wave: 0, sun: [0.0, 0.6, 0.8], disc: 0, sunCol: 0xd0a0ff, sunI: 1.3, hemiSky: 0x8a6ac8, hemiGround: 0x200a20, hemiI: 1.0,
+    ground: 3, wave: 0, shadowY: 0.08, sun: [0.0, 0.6, 0.8], disc: 0, sunCol: 0xd0a0ff, sunI: 1.3, hemiSky: 0x8a6ac8, hemiGround: 0x200a20, hemiI: 1.0,
     cloud: 0x000000, cloudOp: 0.0, clouds: 0, cloudY: 50, stars: 1, grid: 0xff3a6a,
   },
 ];
@@ -60,7 +61,7 @@ const THEMES = [
 //  地面（海/港灣/甲板/格網）— 單一 ShaderMaterial，波浪與法線在頂點 shader 解析計算
 // ============================================================
 const groundUniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-  uTime: { value: 0 }, uScroll: { value: 0 }, uAmp: { value: 1 }, uMode: { value: 0 },
+  uTime: { value: 0 }, uScroll: { value: 0 }, uAmp: { value: 1 },
   uDeep: { value: new THREE.Color() }, uSky: { value: new THREE.Color() },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() },
   uGrid: { value: new THREE.Color() }, uFlash: { value: 0 },
@@ -99,7 +100,7 @@ const groundMat = new THREE.ShaderMaterial({
       #include <fog_vertex>
     }`,
   fragmentShader: `
-    uniform float uTime, uScroll, uAmp, uMode, uFlash;
+    uniform float uTime, uScroll, uAmp, uFlash;
     uniform vec3 uDeep, uSky, uSunDir, uSunCol, uGrid;
     varying vec3 vWorld; varying vec3 vN; varying float vH;
     #include <fog_pars_fragment>
@@ -107,7 +108,7 @@ const groundMat = new THREE.ShaderMaterial({
     void main() {
       vec3 V = normalize(cameraPosition - vWorld);
       vec3 col;
-      // 模式用 #define 編譯期分支（切關時重編）：執行期 if (uMode) 在 SIMD/軟體渲染上常兩邊都算
+      // 模式用 #define MODE 編譯期分支（切關時重編）：執行期 uniform 分支在 SIMD/軟體渲染上常兩邊都算
       #if MODE < 2
         // 水面：菲涅耳（斜看反射天空、俯看透出深海色）+ 太陽高光 + 浪頭白沫
         vec3 N = normalize(vN);
@@ -385,7 +386,7 @@ const PROPS = {
       part(g, new THREE.CylinderGeometry(1, 1, 22, 3), M(0x4a5660), 13, 10.4, 0, Math.PI / 2, 0, 0).scale.set(8, 1, 1.4);
       for (let i = 0; i < 3; i++) part(g, new THREE.BoxGeometry(0.2, 4, 5), M(0x3a4048), 4.9, 4, -6 + i * 6);
     }
-    return { obj: g, length: L, sideMounted: true };
+    return { obj: g, length: L };
   },
   freighter() { // 繫泊貨輪（臨水邊）
     const g = new THREE.Group();
@@ -397,7 +398,7 @@ const PROPS = {
     part(g, new THREE.CylinderGeometry(0.8, 1, 4, 8), M(0xd0a020), 0, 11, L / 2 - 4);
     const cols = [0xc0392b, 0x2a6fb0, 0xd08a20, 0x2f8a4a];
     for (let k = 0; k < Math.floor((L - 14) / 6.6); k++) for (let lv = 0; lv < 2; lv++) part(g, new THREE.BoxGeometry(5.6, 2.4, 6), M(pick(cols)), 0, 4.2 + lv * 2.5, -L / 2 + 5 + k * 6.6);
-    return { obj: g, length: L + R(6, 20), sideMounted: true };
+    return { obj: g, length: L + R(6, 20) };
   },
   lighthouse() {
     const g = new THREE.Group();
@@ -417,7 +418,7 @@ const PROPS = {
       part(g, new THREE.CylinderGeometry(0.12, 0.12, 5, 4), M(0x2a2a30), 1.5, 5, z);
       part(g, new THREE.SphereGeometry(0.4, 6, 4), B(0xffd890), 1.0, 7.4, z);
     }
-    return { obj: g, length: L, sideMounted: true };
+    return { obj: g, length: L };
   },
   tower() { // 高樓（L4，兩排；窗燈為自發光條 → 黃昏城市一眼認得出）
     const g = new THREE.Group();
@@ -431,7 +432,7 @@ const PROPS = {
       if (Math.random() < 0.5) part(g, new THREE.BoxGeometry(w * R(0.4, 0.8), 0.9, 0.1), B(winCol), w / 2, y, -d / 2 - 0.06); // 朝玩家那面
     }
     if (h > 35) { part(g, new THREE.CylinderGeometry(0.15, 0.25, 8, 4), M(0x222222), w / 2, h + 4, 0); part(g, new THREE.SphereGeometry(0.5, 6, 4), B(0xff2a1a), w / 2, h + 8.2, 0); }
-    return { obj: g, length: d + R(2, 6), sideMounted: true };
+    return { obj: g, length: d + R(2, 6) };
   },
   bridge() { // 高空跨河大橋（y 34，高於玩家/鏡頭活動範圍，純景深參照）
     const g = new THREE.Group();
@@ -450,7 +451,7 @@ const PROPS = {
       part(g, new THREE.CylinderGeometry(1.6, 2, 1.6, 8), M(0x4a525e), w / 2, h * 1.6 + 0.8, 0);
       part(g, new THREE.CylinderGeometry(0.25, 0.3, 5, 6), M(0x1a1e24), w / 2 - 2.2, h * 1.6 + 1.2, -1.5, 0.4, 0, Math.PI / 2 - 0.5);
     }
-    return { obj: g, length: L + R(4, 10), sideMounted: true };
+    return { obj: g, length: L + R(4, 10) };
   },
   spire() { // 天穹尖塔（L5）
     const g = new THREE.Group();
@@ -480,7 +481,9 @@ const PROPS = {
 };
 
 // ---- 各關布局：每條「列」= 一側連續排列的道具，循環捲動 ----
-// side: -1 左 / 1 右 / 0 兩側都排；x: 臨航道那一側的 |x|；types: 隨機挑；gap: 額外間距
+// types: 從 PROPS 隨機挑 / side: -1 左、1 右、0 兩側 / x: [最小,最大] 臨航道那側的 |x|
+// gap: 道具之間額外間距 / mounted: 道具本地 x=0 是臨航道邊（左側自動鏡像）/ center: 放航道正中（x=0）
+// 玩家活動範圍 x ±30：實體道具的臨航道邊要 ≥ 34，否則會擋視線（道具沒有碰撞，只有 L1 的島有）。
 const LAYOUTS = [
   [ { types: ['island'], side: 0, x: [48, 80], gap: [20, 60] }, { types: ['buoy'], side: 0, x: [8, 30], gap: [40, 80], lane: true } ],
   [ { types: ['seastack'], side: 0, x: [42, 54], gap: [2, 12] } ],
@@ -586,7 +589,7 @@ export function setEnvironmentLevel(level) {
   const sd = new THREE.Vector3(...th.sun).normalize();
   // 地面
   const u = groundUniforms;
-  u.uMode.value = th.ground; u.uAmp.value = th.wave;
+  u.uAmp.value = th.wave;
   if (groundMat.defines.MODE !== th.ground) { groundMat.defines.MODE = th.ground; groundMat.needsUpdate = true; }
   ground.geometry = th.ground >= 2 ? flatGeo : waterGeo;
   u.uDeep.value.set(th.deep); u.uSky.value.set(th.sky);
@@ -621,8 +624,8 @@ export function setEnvironmentLevel(level) {
   buildRows(level);
 }
 
-/** 地面高度（影子/炮台用）：水面 0、甲板/格網 0。 */
-export function groundY() { return 0; }
+/** 當關影子高度（略高於浪頭，平地貼地）。shadows.js 用。 */
+export function shadowY() { return curTheme.shadowY; }
 
 export function updateEnvironment(dt) {
   waveT += dt * 0.02;

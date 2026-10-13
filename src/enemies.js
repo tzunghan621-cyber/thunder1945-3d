@@ -1,10 +1,12 @@
 // ============================================================
-//  enemies.js — 敵機（3D）。
-//  型別：strafe 直線 / diver 直線衝鋒(鎖定玩家) / weaver 蛇行 /
-//        sweeper 橫掃 / kamikaze 快速直衝 / boss 大型(發子彈)。
-//  模型抽象層：buildEnemyMesh(type) 回傳程序化幾何 Object3D；
-//  換 GLTF 只改此處，遊戲邏輯只依賴 pos + hitbox。
-//  進場：+z 遠處生成、朝 -z 推進、過頭 despawn（boss 除外）。
+//  enemies.js — 敵機：生成 / 每幀行為 / 擊落 / 移除 + 敵方導引飛彈。
+//  型別（數值在 config.js ENEMIES）：
+//    strafe 直線 / diver 直線衝鋒（瞄準生成當下的玩家位置）/ weaver 蛇行 / sweeper 橫掃 /
+//    kamikaze 快速直衝 / drone 無人機（V 字 4 機編隊）/ missile 發導引飛彈 /
+//    gunship 扇形重彈 / turret 海面浮台炮台 / boss（行為在 bosses.js）/ pod（boss 弱點）
+//  模型在 models.js（boss 在 bosses.js）；邏輯只依賴 e.pos + e.radius。
+//  進場：+z 遠處生成、朝 -z 推進、過頭 despawn（boss/pod 除外）。
+//  新增敵機型別的步驟見 docs/DEV-GUIDE.md。
 // ============================================================
 import * as THREE from 'three';
 import { G, comboMult } from './game.js';
@@ -197,7 +199,7 @@ export function spawnEnemy(type, opts = {}) {
   scene.add(mesh);
   if (type === 'boss') initBoss(e); // bosses.js：模式/血量/血條/碰撞盒/材質記錄
   G.enemies.push(e);
-  if (type === 'boss') spawnPods(e);
+  if (type === 'boss') { spawnPods(e); emit('bossSpawn', e); }
   // boss 登場：伴隨護衛雜兵（分散在 boss 兩側，與 boss 同深度）
   if (type === 'boss') {
     const guards = BOSS_GUARDS[G.level] || [];
