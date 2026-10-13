@@ -1,69 +1,65 @@
 // ============================================================
-//  particles.js — 爆炸粒子（3D）。
-//  簡單小球噴射 + 重力 + 淡出；object pool。
+//  particles.js — 爆炸 / 火花 / 煙（M11：GPU Points，1~2 次 draw call）。
+//  原本 64 個小球 Mesh 各自一個材質（爆炸時最多 64 draw call）；
+//  改成資料陣列 + 每幀灌進發光點層。加法混合下「顏色變暗 = 變透明」，淡出零成本。
+//  爆炸 = 閃光（大、短）+ 火球碎片（橘→暗紅）+ 煙（普通混合的灰點，另一層）。
 // ============================================================
-import * as THREE from 'three';
-import { G } from './game.js';
-import { scene } from './three-setup.js';
+import { createGlowLayer } from './fx.js';
 
-const MAX = 64;
-const pool = [];
-const pGeo = new THREE.SphereGeometry(0.25, 6, 6);
+const MAX = 320;
+const parts = []; // { x,y,z, vx,vy,vz, life, max, color, size, grow, drag }
+const fire = createGlowLayer(MAX);
 
-for (let i = 0; i < MAX; i++) {
-  const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
-  m.visible = false;
-  scene.add(m);
-  pool.push({ mesh: m, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, maxLife: 0 });
+function push(p) {
+  if (parts.length >= MAX) parts.shift(); // 滿了丟最舊的
+  parts.push(p);
 }
-let cursor = 0;
 
-/** 生成一團爆炸粒子。 */
-export function spawnExplosion(x, y, z, color) {
-  for (let n = 0; n < 12; n++) {
-    const p = pool[cursor];
-    cursor = (cursor + 1) % MAX;
-    p.pos.set(x, y, z);
-    const a = Math.random() * Math.PI * 2;
-    const sp = 0.3 + Math.random() * 0.8;
-    p.vel.set(Math.cos(a) * sp, Math.sin(a) * sp, (Math.random() - 0.5) * sp);
-    p.life = p.maxLife = 20 + Math.random() * 15;
-    p.mesh.position.copy(p.pos);
-    p.mesh.material.color.setHex(color);
-    p.mesh.visible = true;
+/** 爆炸：閃光 + 火球碎片。color = 主色。big = boss/弱點等大爆炸。 */
+export function spawnExplosion(x, y, z, color, big = false) {
+  const k = big ? 2.2 : 1;
+  push({ x, y, z, vx: 0, vy: 0, vz: 0, life: 10, max: 10, color: 0xfff2d0, size: 7 * k, grow: 0.6 * k, drag: 1 });
+  const n = big ? 30 : 16;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.5) * Math.PI;
+    const sp = (0.25 + Math.random() * 0.7) * k;
+    push({
+      x, y, z,
+      vx: Math.cos(a) * Math.cos(e) * sp, vy: Math.sin(e) * sp + 0.1, vz: Math.sin(a) * Math.cos(e) * sp,
+      life: 18 + Math.random() * 18, max: 36,
+      color: Math.random() < 0.4 ? 0xffd27a : color,
+      size: (1.2 + Math.random() * 1.6) * k, grow: 0.04, drag: 0.94,
+    });
   }
 }
 
-/** 命中火花（子彈打中敵機但未擊落）：少量、短命、亮色。 */
+/** 命中火花：少量、短命、亮色。 */
 export function spawnHitSpark(x, y, z, color = 0xffdd66) {
-  for (let n = 0; n < 5; n++) {
-    const p = pool[cursor];
-    cursor = (cursor + 1) % MAX;
-    p.pos.set(x, y, z);
+  for (let i = 0; i < 5; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 0.2 + Math.random() * 0.5;
-    p.vel.set(Math.cos(a) * sp, Math.sin(a) * sp, (Math.random() - 0.5) * sp);
-    p.life = p.maxLife = 8 + Math.random() * 6;
-    p.mesh.position.copy(p.pos);
-    p.mesh.material.color.setHex(color);
-    p.mesh.visible = true;
+    const sp = 0.25 + Math.random() * 0.5;
+    push({ x, y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (Math.random() - 0.5) * sp,
+      life: 8 + Math.random() * 6, max: 14, color, size: 0.7, grow: 0, drag: 0.9 });
   }
 }
 
-/** 更新粒子。dt 為幀單位。 */
+/** 更新 + 重建發光點。dt 為幀單位。 */
 export function updateParticles(dt) {
-  for (const p of pool) {
-    if (!p.mesh.visible) continue;
+  fire.begin();
+  const drag = (d) => Math.pow(d, dt);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
     p.life -= dt;
-    if (p.life <= 0) { p.mesh.visible = false; continue; }
-    p.pos.addScaledVector(p.vel, dt);
-    p.vel.y -= 0.01 * dt; // 輕微重力
-    p.mesh.position.copy(p.pos);
-    p.mesh.material.opacity = p.life / p.maxLife;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    const dr = drag(p.drag);
+    p.vx *= dr; p.vy *= dr; p.vz *= dr;
+    p.vy -= 0.008 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt - 0.4 * dt; // 跟世界一起往後飄（前進感）
+    p.size += p.grow * dt;
+    const t = p.life / p.max;
+    fire.add(p.x, p.y, p.z, p.color, p.size, t * t * 1.4);
   }
 }
 
 /** 重置。 */
-export function resetParticles() {
-  for (const p of pool) p.mesh.visible = false;
-}
+export function resetParticles() { parts.length = 0; fire.begin(); }

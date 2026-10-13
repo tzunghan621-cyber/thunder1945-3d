@@ -10,6 +10,7 @@ import './input.js'; // 鍵盤 + 觸控 listener（module 頂層掛上）
 import { updateBullets, resetBullets, updateLock } from './bullets.js';
 import { updateGun, resetGun } from './gun.js';
 import { updateShadows } from './shadows.js';
+import { flushFx, setFxViewport } from './fx.js';
 import { on } from './events.js';
 import { updateEnemies, resetEnemies, updateEnemyBullets, updateEnemyMissiles } from './enemies.js';
 import { checkCollisions } from './collisions.js';
@@ -36,14 +37,19 @@ function showWebGLFallback() {
 async function init() {
   if (!webglAvailable()) { showWebGLFallback(); return; }
   // WebGL 可用才載入 3D 模組（three-setup 在 module 頂層建立 renderer）
-  const { renderer, scene, camera } = await import('./three-setup.js');
+  const { renderer, scene, camera, adaptQuality, onRenderSizeChange } = await import('./three-setup.js');
   const { player, updatePlayer } = await import('./player.js');
+  const { updateEngineGlow } = await import('./engineGlow.js');
   const { updateEnvironment, setEnvironmentLevel } = await import('./environment.js');
   const { initAudio, sfx, stopMusic, startMusic, pauseAudio, resumeAudio } = await import('./audio.js');
 
   // 預編譯所有 shader（爆炸/拖尾/道具等 material），避免「第一發擊落」時
   // 手機 GPU 首次編譯 shader 造成卡頓。
   renderer.compile(scene, camera);
+  // 發光點尺寸換算（gl_PointSize 是實際像素 → 依繪圖緩衝高度）
+  const syncFx = () => setFxViewport(renderer.domElement.height, camera.fov);
+  syncFx();
+  onRenderSizeChange(syncFx); // 視窗縮放 / 自動畫質改像素比時
 
   // ---- chase cam：rigid-body 跟隨（零偏擺）----
   // 平滑焦點 focus 同時驅動鏡頭位置與 lookAt → 鏡頭剛性平移、朝向固定（不斜擺）。
@@ -121,6 +127,8 @@ async function init() {
     lookTarget.copy(focus).add(lookOffset);
     camera.lookAt(lookTarget);
     updateShadows();
+    updateEngineGlow(G.dt);
+    flushFx();
     renderer.render(scene, camera);
     tickShake(G.dt); tickFlash(G.dt); tickToast(G.dt);
     updateUI();
@@ -129,6 +137,7 @@ async function init() {
   function loop(now) {
     requestAnimationFrame(loop);
     const t = now / 1000;
+    adaptQuality((t - G.lastTime) * 1000); // 依實際幀時間自動調解析度
     let dtr = (t - G.lastTime) * 60; // 幀單位
     G.lastTime = t;
     if (dtr > 3) dtr = 3;            // cap 3x 防 spiral of death
@@ -272,6 +281,7 @@ async function init() {
     window.__updateLock = bl.updateLock;
     const ts = await import('./three-setup.js');
     window.__scene = ts.scene;
+    window.__renderer = ts.renderer;
     const en = await import('./enemies.js');
     window.__spawnEnemy = en.spawnEnemy;
     window.__killEnemy = en.killEnemy;

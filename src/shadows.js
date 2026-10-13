@@ -11,6 +11,8 @@ import { scene } from './three-setup.js';
 import { ENEMIES } from './config.js';
 
 const MAX = 128;
+// 各關影子高度：L1 外海 / L2 大浪 / L3 港灣 / L4 運河 / L5 甲板 / L6 格網
+const SHADOW_Y = [0.8, 1.8, 0.45, 0.25, 0.08, 0.08];
 // 柔邊圓形貼圖（canvas 產生，無外部資源）
 const tex = (() => {
   const c = document.createElement('canvas');
@@ -51,7 +53,7 @@ function missDistance(px, py, pz, vx, vy, vz) {
 let n = 0;
 function put(x, y, z, r, color) {
   if (n >= MAX) return;
-  const seaY = G.level === 2 ? 1.6 : 0.8; // 高於浪頭（L2 風暴大浪）避免被海面吃掉
+  const seaY = SHADOW_Y[G.level - 1] ?? 0.8; // 略高於浪頭（風暴大浪最高），平地貼地
   const k = Math.max(0.25, 1 - y / 30); // 越高影子越小
   _p.set(x, seaY, z);
   _s.set(r * 2.4 * k, 1, r * 2.4 * k);

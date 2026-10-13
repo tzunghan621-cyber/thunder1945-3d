@@ -11,15 +11,17 @@ import { G } from './game.js';
 import { ENEMIES, BOSS_MODES, BOSS_ENRAGE, GATE, WORLD } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { fireFan } from './enemyBullets.js';
+import { mergeGroup } from './models.js';
 
 // 航母放飛機回呼（enemies.js 註冊；updateBoss 定期呼叫 spawn diver 朝玩家衝）
 let _carrierSpawnCb = null;
 export function setCarrierSpawnCallback(cb) { _carrierSpawnCb = cb; }
 
 // ---- 共用材質（紅褐色系，敵方）----
-const hullMat = new THREE.MeshStandardMaterial({ color: 0x8a3a2a, roughness: 0.6, metalness: 0.3 });
-const darkMat = new THREE.MeshStandardMaterial({ color: 0x5a2418, roughness: 0.6, metalness: 0.3 });
-const accentMat = new THREE.MeshStandardMaterial({ color: 0x331100, roughness: 0.5, metalness: 0.4 });
+// M11 提亮一階：ACES 色調映射會壓暗中低明度，原配色在暗場景裡只剩剪影
+const hullMat = new THREE.MeshStandardMaterial({ color: 0xb04c38, roughness: 0.6, metalness: 0.3 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x7a3a2a, roughness: 0.6, metalness: 0.3 });
+const accentMat = new THREE.MeshStandardMaterial({ color: 0x5a3a2a, roughness: 0.5, metalness: 0.4 });
 const glowMat = new THREE.MeshBasicMaterial({ color: 0xff4422 });
 
 // ---- 6 種 boss 幾何（nose/朝玩家 = -z）----
@@ -201,67 +203,69 @@ function buildOrbitalCore() {
   return g;
 }
 
-// 6 關 boss 幾何註冊表（index = level - 1）
-const BOSS_BUILDERS = [buildFlagship, buildBlimp, buildBomber, buildCarrier, buildFortressGate, buildOrbitalCore];
+// ---- boss 種別（M11）----
+// 關卡 → boss 種別。M11 起 L3/L4 對調：航母停在「港口接舷」、轟炸機出現在「城市深處」
+// （之前航母開進城市、轟炸機在港口）。所有幾何/高度/弱點/血條表都以種別為 key，
+// 關卡只決定「出哪一隻」，換順序不必動五張表。
+export const LEVEL_BOSS = ['flagship', 'blimp', 'carrier', 'bomber', 'gate', 'orbital'];
+export function bossKind(level) { return LEVEL_BOSS[(level - 1) % LEVEL_BOSS.length]; }
 
-/** 依關卡建 boss 幾何。回傳 THREE.Group。材質獨立 clone（防狂暴染色污染共享材質、跨 boss 持久化）。 */
+const BOSS_BUILDERS = { flagship: buildFlagship, blimp: buildBlimp, bomber: buildBomber, carrier: buildCarrier, gate: buildFortressGate, orbital: buildOrbitalCore };
+
+/** 依關卡建 boss 模型：零件合併成 2 個 mesh（M11），每隻 boss 獨立材質（狂暴染紅不污染下一隻）。 */
 export function buildBossMesh(level) {
-  const g = BOSS_BUILDERS[(level - 1) % BOSS_BUILDERS.length]();
-  g.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
-  return g;
+  return mergeGroup(BOSS_BUILDERS[bossKind(level)](), { roughness: 0.6, metalness: 0.35 });
 }
 
-/** boss 碰撞半徑（依關卡，貼近幾何：航母/要塞門大體）。 */
-export function bossHitbox(level) {
-  const r = [5.0, 5.0, 5.0, 7.0, 7.0, 6.0];
-  return r[(level - 1) % r.length];
-}
+/** boss 碰撞半徑（貼近幾何：航母/要塞門大體）。 */
+const BOSS_HITBOX = { flagship: 5, blimp: 5, bomber: 5, carrier: 7, gate: 7, orbital: 6 };
+export function bossHitbox(level) { return BOSS_HITBOX[bossKind(level)]; }
 
 /** 血條高度（依 boss 幾何頂端：旗艦桅杆/飛艇氣囊/轟炸機/航母艦島/要塞門/軌道環）。 */
-const BOSS_BAR_Y = [7, 9, 5, 7, 11, 10];
+const BOSS_BAR_Y = { flagship: 7, blimp: 9, bomber: 5, carrier: 7, gate: 11, orbital: 10 };
 
 /** boss 高度（依種別：船/門貼水面浮動、飛行/太空高空）。
  *  baseY = 基準高度（水面 boss ≈0.6、飛行 boss =10）；ampY = 垂直擺動振幅（水面小幅浮動）。 */
-const BOSS_ALT = [
-  { baseY: 0.6, ampY: 0.4 }, // L1 旗艦（水面）
-  { baseY: 14,  ampY: 3   }, // L2 飛艇（高空；M10 放大後吊艙下緣約 -10，抬高避免泡進海裡）
-  { baseY: 10,  ampY: 7   }, // L3 轟炸機（高空）
-  { baseY: 0.6, ampY: 0.4 }, // L4 航母（水面）
-  { baseY: 0.6, ampY: 0.4 }, // L5 要塞門（貼地/水）
-  { baseY: 11,  ampY: 5   }, // L6 軌道核心（太空；M10 放大後核心半徑 8，擺幅收小）
-];
+const BOSS_ALT = {
+  flagship: { baseY: 0.6, ampY: 0.4 }, // 水面
+  blimp:    { baseY: 14,  ampY: 3   }, // 高空（放大後吊艙下緣約 -10，抬高避免泡進海裡）
+  bomber:   { baseY: 10,  ampY: 7   }, // 高空
+  carrier:  { baseY: 0.6, ampY: 0.4 }, // 水面
+  gate:     { baseY: 0.6, ampY: 0.4 }, // 貼地
+  orbital:  { baseY: 11,  ampY: 5   }, // 太空（核心半徑 8，擺幅收小）
+};
 
 // ---- boss 弱點 pod（M10）----
 // 座標 = boss 本地偏移（boss 不旋轉，nose 朝 -z；L6 例外：ring 型繞核心公轉）。
 // 位置對齊各 boss 幾何上「看起來就該打」的部件：砲塔/雷達/引擎/彈射器/塔頂砲/環砲。
 // fires = 該弱點自己開火的間隔（幀），打掉就少一個火源；role 'catapult' = 航母彈射器（全毀就不再放飛機）。
 const BOSS_PODS = {
-  1: [ // 哨兵・旗艦：前砲塔 + 兩側雷達
+  flagship: [ // 哨兵・旗艦：前砲塔 + 兩側雷達
     { x: 0, y: 1.3, z: -4.5, r: 1.3, hp: 20, fires: 110 },
     { x: -1.6, y: 2.2, z: 1.0, r: 1.0, hp: 16 },
     { x: 1.6, y: 2.2, z: 1.0, r: 1.0, hp: 16 },
   ],
-  2: [ // 颶風・飛艇：兩側炮口 + 吊艙下砲
+  blimp: [ // 颶風・飛艇：兩側炮口 + 吊艙下砲
     { x: -4.0, y: -1.0, z: -6.0, r: 1.2, hp: 22, fires: 120 },
     { x: 4.0, y: -1.0, z: -6.0, r: 1.2, hp: 22, fires: 120 },
     { x: 0, y: -6.2, z: -1.5, r: 1.3, hp: 26 },
   ],
-  3: [ // 堡壘・轟炸機：4 引擎
-    { x: -4.0, y: -0.5, z: -2.5, r: 1.1, hp: 22 },
-    { x: 4.0, y: -0.5, z: -2.5, r: 1.1, hp: 22 },
-    { x: -4.0, y: -0.5, z: 2.5, r: 1.1, hp: 22 },
-    { x: 4.0, y: -0.5, z: 2.5, r: 1.1, hp: 22 },
+  bomber: [ // 堡壘・轟炸機：4 引擎
+    { x: -4.0, y: -0.5, z: -2.5, r: 1.1, hp: 30 },
+    { x: 4.0, y: -0.5, z: -2.5, r: 1.1, hp: 30 },
+    { x: -4.0, y: -0.5, z: 2.5, r: 1.1, hp: 30 },
+    { x: 4.0, y: -0.5, z: 2.5, r: 1.1, hp: 30 },
   ],
-  4: [ // 利維坦・航母：兩座彈射器（全毀 = 停止放飛機）+ 艦島雷達
-    { x: -2.5, y: 1.7, z: -7.0, r: 1.3, hp: 40, role: 'catapult' },
-    { x: 2.5, y: 1.7, z: -7.0, r: 1.3, hp: 40, role: 'catapult' },
-    { x: 4.5, y: 6.2, z: 4.0, r: 1.2, hp: 40, fires: 100 },
+  carrier: [ // 利維坦・航母：兩座彈射器（全毀 = 停止放飛機）+ 艦島雷達
+    { x: -2.5, y: 1.7, z: -7.0, r: 1.3, hp: 30, role: 'catapult' },
+    { x: 2.5, y: 1.7, z: -7.0, r: 1.3, hp: 30, role: 'catapult' },
+    { x: 4.5, y: 6.2, z: 4.0, r: 1.2, hp: 30, fires: 100 },
   ],
-  5: [ // 守門人・要塞門：兩座塔頂砲（核心在門中央）
+  gate: [ // 守門人・要塞門：兩座塔頂砲（核心在門中央）
     { x: -8.0, y: 11.0, z: -1.0, r: 1.5, hp: 45, fires: 90 },
     { x: 8.0, y: 11.0, z: -1.0, r: 1.5, hp: 45, fires: 90 },
   ],
-  6: [0, 1, 2, 3].map(i => ( // 天降・軌道核心：環上 4 砲台，繞核心公轉（轉到背面時會被核心擋住）
+  orbital: [0, 1, 2, 3].map(i => ( // 天降・軌道核心：環上 4 砲台，繞核心公轉（轉到背面時會被核心擋住）
     { ring: 8, angle: (i / 4) * Math.PI * 2, y: 0, x: i, r: 1.4, hp: 40, fires: 130 }
   )),
 };
@@ -272,7 +276,7 @@ const podMat = new THREE.MeshBasicMaterial({ color: 0xffaa22 });
 const podShellMat = new THREE.MeshBasicMaterial({ color: 0xffdd66, transparent: true, opacity: 0.35, depthWrite: false });
 
 /** 該關弱點定義。 */
-export function getPodDefs(level) { return BOSS_PODS[level] || []; }
+export function getPodDefs(level) { return BOSS_PODS[bossKind(level)] || []; }
 
 /** 弱點視覺：發光核 + 半透明外殼（脈動在 enemies.js）。材質 clone：移除時會 dispose。 */
 export function buildPodMesh(def) {
@@ -334,8 +338,9 @@ export function initBoss(e) {
   e.enraged = false;
   e.enrageFlash = 0;
   e.healthBar = buildBossHealthBar();
-  e.barY = BOSS_BAR_Y[(G.level - 1) % BOSS_BAR_Y.length] * BOSS_SCALE; // 血條高度（依 boss 頂端）
-  e.altY = BOSS_ALT[(G.level - 1) % BOSS_ALT.length]; // 高度（水面/高空）
+  e.kind = bossKind(G.level);
+  e.barY = BOSS_BAR_Y[e.kind] * BOSS_SCALE; // 血條高度（依 boss 頂端）
+  e.altY = BOSS_ALT[e.kind]; // 高度（水面/高空）
   e.pos.y = e.altY.baseY; // 初始 y 依種別（船貼水面、飛行高空）
   e.radius = bossHitbox(G.level) * BOSS_SCALE;
   e.mesh.scale.setScalar(BOSS_SCALE);
@@ -374,7 +379,7 @@ export function updateBoss(e, dt) {
   // 門（L5）是固定建築：不暫停、持續朝玩家推進（飛機不能懸停，門會逼過來）；
   // 到 GATE.minZ 停在航道邊緣（純 DPS 賽，不穿到背後變無法攻擊）。
   // 其他 boss：推到 z=70 就停（船/飛艇/飛機可以懸停）
-  if (G.level === 5) {
+  if (e.kind === 'gate') {
     e.pos.z = Math.max(e.pos.z - GATE.speed * emul.moveMul * dt, GATE.minZ);
   } else if (e.pos.z > 70) {
     e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
@@ -408,7 +413,7 @@ export function updateBoss(e, dt) {
     }
   }
   // L6 軌道核心：環砲繞核心公轉（mesh 反向旋轉 = 角度 +spin，跟 podWorldPos 一致）
-  if (G.level === 6) {
+  if (e.kind === 'orbital') {
     e.spin += 0.012 * emul.moveMul * dt;
     e.mesh.rotation.y = -e.spin;
   }
@@ -419,7 +424,7 @@ export function updateBoss(e, dt) {
     e.armorMesh.material.opacity = 0.12 + Math.max(0, e.armorFlash || 0) * 0.03;
   }
   // 航母（L4）：定期放飛機（diver 從甲板朝玩家衝）；彈射器全毀就停
-  if (G.level === 4 && _carrierSpawnCb && e.catapults > 0) {
+  if (e.kind === 'carrier' && _carrierSpawnCb && e.catapults > 0) {
     e.spawnTimer = (e.spawnTimer || 0) + dt;
     const spawnInt = e.enraged ? 90 : 150; // 狂暴時放更頻
     if (e.spawnTimer >= spawnInt) {

@@ -573,8 +573,8 @@ export const ENEMY_BULLET = {
 export const BOSS_MODES = {
   1: { hp: 180, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
   2: { hp: 220, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
-  3: { hp: 260, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } },
-  4: { hp: 420, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } },
+  3: { hp: 300, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } }, // 航母（M11 由 L4 移來）
+  4: { hp: 300, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } }, // 轟炸機（M11 由 L3 移來）
   5: { hp: 450, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
   6: { hp: 450, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
 };
@@ -611,8 +611,8 @@ export const LEVEL_NAMES = [
 export const BOSS_NAMES = [
   { name: '哨兵', kind: '旗艦' },
   { name: '颶風', kind: '飛艇' },
-  { name: '堡壘', kind: '轟炸機' },
-  { name: '利維坦', kind: '航母' },
+  { name: '利維坦', kind: '航母' },   // L3 港口接舷（M11 對調：航母該在港口）
+  { name: '堡壘', kind: '轟炸機' },   // L4 城市深處
   { name: '守門人', kind: '要塞門' },
   { name: '天降', kind: '軌道核心' },
 ];

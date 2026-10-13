@@ -12,7 +12,7 @@ import { killRound } from './gun.js';
 import { killEnemy } from './enemies.js';
 import { spawnExplosion, spawnHitSpark } from './particles.js';
 import { player, playerHitFeedback } from './player.js';
-import { islands } from './three-setup.js';
+import { islands } from './environment.js';
 import { consumeShield, tryPickup } from './powerups.js';
 import { hitFlash, screenShake } from './ui.js';
 import { emit } from './events.js';
@@ -120,7 +120,7 @@ export function checkCollisions() {
       const rr = player.hitboxRadius + b.radius;
       if (segHitsSphere(b.prev.x, b.prev.y, b.prev.z, b.pos.x, b.pos.y, b.pos.z,
                         player.pos.x, player.pos.y, player.pos.z, rr)) {
-        b.mesh.visible = false;
+        if (b.mesh) b.mesh.visible = false; // 敵方飛彈是 mesh；敵彈是發光點（無 mesh）
         list.splice(i, 1);
         playerHit(b.pos.x, b.pos.y);
         break;

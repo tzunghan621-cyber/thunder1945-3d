@@ -50,6 +50,7 @@ M9.15 程式碼整理（2026-10-07）：清 dead code + 文件對齊——①con
 M9.16 後期敵機血量上調（2026-10-07）：火力吃滿（PW3 近距 DPS 40）清敵太快（基礎型 1 發死）。修：①敵機血量上調（strafe/diver/weaver 2→3、sweeper/kamikaze/drone 1→2、missile 3→4、gunship 8→12、turret 6→10）；②血量隨關卡遞增 ENEMY_HP_SCALE（L1 ×1.0→L6 ×2.0，每關 +0.2，後期敵機變硬；boss 不適用）；③drone 群 3→4 架。
 M8.5 場景 6 關視覺差異化（2026-10-05）：environment.js 加道具池 prop pool——L1 外海航浮標（上下浮動）、L2 風暴（80 雨絲 + 閃電方向光 + 大浪振幅×2.2 + 灰雲 + 無島嶼）、L3 港口（礁石 + 燈塔 + 起重機 + 防波堤，無島嶼）、L4 城市深處（黃昏：18 高樓 + 發光窗燈 + 6 天線塔）、L5 天穹外環（暗要塞：8 要塞結構 + 6 尖塔）、L6 天穹核心（深空：4 懸浮環 + 發光核心球、無島嶼）；波浪振幅/雲色/島嶼顯示依關卡；`buildPropMesh` 抽象層可換 GLTF（M8）。
 M10 玩法重構（2026-10-13）：診斷——原本是 2D 縱向射擊搬進 3D 鏡頭，「連射 toggle + 自動鎖最近敵機」讓射擊零技術、只剩閃避，M9.x 的數值調整多在補這個洞。改動：①**雙武器**——機砲常駐自動射擊、直線飛（開飛機對準 = 瞄準，Star Fox 式雙準星）+ **鎖定齊射**（按住空白鍵/右半屏，±10° 準星圈掃過的敵機依序鎖定，同目標最多鎖到致死所需發數；放開齊射，同齊射第 n 架擊落分數 ×n）；②**翻滾閃避**（Shift/右半屏輕點，26 幀無敵 + 衝刺，冷卻 1.5s）；③**boss 弱點**（每關 2~4 個 pod 對齊砲塔/雷達/引擎/彈射器；弱點在時核心只吃 20% 且不可鎖；打掉必掉火力；航母彈射器全毀停止放飛機；L6 環砲公轉）+ boss 放大 1.6 倍；④**海面影子景深提示**（衝撞路線上變紅）；⑤代價——被擊落火力 -1、接關分數歸零；道具改漂來 + 近距吸附；移除不成立的「遠距衰減」；敵機血量成長減半。bug：**波次只看事件發完就推進（6 波 + boss 約 15 秒全疊上場）→ 等該波敵機離場**；扇形彈在正前方疊成一發；burstGap 從未被讀；導引 lerp(k·dt) 在 <47fps 外插打不中；敵彈 swept 用 pos−vel；敵機移除未 dispose。架構：`events.js` 事件匯流排。測試：`verify-m10.mjs`（7 項 assert、失敗 exit 1）、`autopilot.js` bot + `balance-bosses.mjs`/`balance-run.mjs` 量化平衡。
+M11 場景合理化 + 畫面全面升級（2026-10-13）：**場景**——L3/L4 boss 對調（航母停在「港口接舷」、轟炸機空襲「城市深處」；boss 表改以種別為 key，`LEVEL_BOSS` 一行決定順序）；L2 兩側海蝕柱夾出「走廊」+ 鋸齒閃電；L3 連續碼頭（貨櫃堆/岸橋吊車/倉庫）+ 繫泊貨輪 + 燈塔；L4 黃昏運河（堤岸路燈 + 兩排窗燈高樓 + 高空跨河橋）；L5 要塞金屬甲板（不再是海）+ 碉堡/尖塔/航道邊燈；L6 能量格網 + 星空 + 可穿越能量環 + 遠方核心光暈；炮台改固定在海面浮台（原本浮在半空、而且 lookAt 讓砲管背對玩家）；敵方導引飛彈原本橫著飛（圓柱軸 y vs lookAt 對 z）；隱藏關卡的島仍會撞（碰撞不看 visible）。**畫面**——玩家機改近未來雙發三角翼戰機（原本二戰螺旋槳機，跟「現代空軍」設定不符）、敵機 8 型近未來剪影；ACES 色調映射 + 半球光 + 主光在鏡頭後（敵機正面受光）+ 太陽方向 rim 光；地面 shader（GPU 解析波浪/菲涅耳/太陽碎光/白沫；甲板/格網模式）；天空 shader（地平線 = 霧色修掉白色三角接縫、太陽、星星、閃電）；雲 Points 公告板；引擎噴焰/彈頭/敵彈/爆炸全改 GPU 發光點。**效能**——`models.js` 零件合併（一架敵機 6~10 → 2 draw call，同型共用幾何）；場景道具分段合併（L4 城市 194 → ~20 draw call）；地面網格依模式降密度、shader 模式改編譯期 `#define`、天空/地面最後畫吃 early-z；自動畫質（幀時間 >22ms 降像素比、手機上限 1.5）。軟體渲染壓力場景：draw call 200 → 68，幀時間 +10%（畫面量大幅增加）。工具：`shots-levels/shots-models`（視覺回歸截圖）、`perf-stress/perf-breakdown`（新舊對比、逐項成本）。
 M8 GLTF 模型替換（可選；bosses.js 的 buildBossMesh + environment.js 的 buildPropMesh 改回 GLTFLoader）。
 
 ## 架構原則
@@ -85,7 +86,10 @@ vercel          # 或 vercel --prod
 index.html          # 入口薄殼（importmap three@0.186.1）
 src/
   main.js           # 遊戲迴圈 + chase cam + 狀態切換 + 重開
-  three-setup.js    # renderer/scene/燈光/海面/島嶼
+  three-setup.js    # renderer/scene/camera/燈光 + 自動畫質（依幀時間調像素比）
+  models.js         # 模型層：零件合併（mergeParts/assemble）+ 玩家/敵機/炮台程序化模型
+  fx.js             # GPU 發光點層（敵彈/爆炸/噴焰，每層 1 draw call）
+  engineGlow.js     # 引擎噴焰 / 飛彈尾焰（每幀依模型姿態算噴口位置）
   player.js         # 玩家機模型 + 移動 + 翻滾閃避 + 受擊回饋/無敵
   enemies.js        # 敵機模型 + 生成/推進/despawn + 敵方導引飛彈池
   bosses.js         # boss 獨立模組：6 關各異幾何（旗艦/飛艇/轟炸機/航母/要塞門/軌道核心）+ 行為（移動/發射/狂暴/血條）
@@ -95,14 +99,14 @@ src/
   shadows.js        # 海面影子（InstancedMesh 景深提示，衝撞路線變紅）
   events.js         # 事件匯流排（邏輯 emit、表現層 on）
   collisions.js     # 球碰撞（機砲/飛彈/敵彈全 swept、boss 裝甲減傷、玩家 vs 敵機/島嶼/道具）
-  particles.js      # 爆炸粒子 + 命中火花（單一 object pool）
+  particles.js      # 爆炸（閃光 + 火球碎片）+ 命中火花（資料陣列 → 發光點層）
   input.js          # 鍵盤 + 觸控（左半屏搖桿 / 右半屏按住鎖定・輕點翻滾）
   ui.js             # HUD + 選單/gameover overlay（DOM）
   config.js         # 所有可調參數（PLAYER/GUN/LOCK/HOMING/ROLL/CAMERA/WORLD/BULLET/ENEMIES/ENEMY_MISSILE/WAVE/ENEMY_BULLET/BOSS_MODES/GATE/BOSS_ARMOR/BOSS_ENRAGE/LEVEL_NAMES/BOSS_NAMES/STORY/COMBO/POWERUP/CONTINUE）
   game.js           # 共享狀態 G + storage helper
   waves.js          # 波次排程（讀 WAVE 腳本逐波生成）
   powerups.js       # 道具（掉落/漂移 + 近距吸附/拾取：power/shield/rapid）
-  environment.js    # 環境細化：海面波浪/天空穹頂/雲/島嶼植被/各關色調（M5）
+  environment.js    # 環境：地面 shader（海/港灣/甲板/格網）、天空 shader、雲、雨/閃電、6 關場景分段合併
   audio.js          # WebAudio SFX + 簡易 BGM（M5，純合成）
 tools/
   cdp.mjs           # headless 自測 harness（SwiftShader + CDP，跑完殺 process tree）
@@ -110,6 +114,8 @@ tools/
   verify-*.mjs      # 版本驗證腳本（verify-m911~m916；verify-m10 有 assert，失敗 exit 1）
   autopilot.js      # 規則型 bot（頁面注入，走真人輸入路徑），平衡測試用
   balance-*.mjs     # bot 打 6 關 boss / 全破一輪，量時長與掉命
+  shots-*.mjs       # 6 關場景 / 模型展示截圖（TAG=xxx 做前後對比）
+  perf-*.mjs        # 壓力場景效能、逐項關閉量成本
 docs/
   GDD.md            # 遊戲設計文件
 ```

@@ -6,38 +6,22 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { ENEMY_BULLET } from './config.js';
-import { scene } from './three-setup.js';
+import { createGlowLayer } from './fx.js';
 
-const ebPool = [];
-const ebGeo = new THREE.SphereGeometry(ENEMY_BULLET.radius * 2, 8, 8);
-const ebMat = new THREE.MeshBasicMaterial({ color: 0xff3355 });
-for (let i = 0; i < ENEMY_BULLET.maxCount; i++) {
-  const m = new THREE.Mesh(ebGeo, ebMat);
-  m.visible = false;
-  scene.add(m);
-  ebPool.push(m);
-}
-let ebCursor = 0;
+// M11：敵彈改成發光點（GPU Points），全部子彈 1 次 draw call（原本每顆一個 Mesh）。
+// 外圈紅暈 + 白熱核心，比實心紅球更好辨識，也不會擋住後面的東西。
+const glow = createGlowLayer(ENEMY_BULLET.maxCount * 2);
 
 /** 發一發朝指定方向的敵機子彈（方向為單位向量）。 */
 export function fireSingle(x, y, z, dirX, dirY, dirZ, speed) {
-  let mesh = null;
-  for (let i = 0; i < ebPool.length; i++) {
-    const idx = (ebCursor + i) % ebPool.length;
-    if (!ebPool[idx].visible) { mesh = ebPool[idx]; ebCursor = (idx + 1) % ebPool.length; break; }
-  }
-  if (!mesh) return;
-  const b = {
-    mesh,
+  if (G.enemyBullets.length >= ENEMY_BULLET.maxCount) return;
+  G.enemyBullets.push({
     pos: new THREE.Vector3(x, y, z),
     prev: new THREE.Vector3(x, y, z), // 上一幀位置（swept 碰撞；不能用 pos-vel，低幀率 dt 可到 3）
     vel: new THREE.Vector3(dirX, dirY, dirZ).multiplyScalar(speed ? speed : ENEMY_BULLET.speed),
     life: ENEMY_BULLET.lifetime,
     radius: ENEMY_BULLET.radius,
-  };
-  mesh.visible = true;
-  mesh.position.copy(b.pos);
-  G.enemyBullets.push(b);
+  });
 }
 
 // ---- 扇形彈（M10 修正）----
@@ -65,24 +49,22 @@ export function fireFan(x, y, z, tx, ty, tz, n, angle, speed) {
   }
 }
 
-/** 更新敵機子彈。dt 為幀單位。 */
+/** 更新敵機子彈 + 重建發光點。dt 為幀單位。 */
 export function updateEnemyBullets(dt) {
+  glow.begin();
   for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
     const b = G.enemyBullets[i];
     b.prev.copy(b.pos);
     b.pos.addScaledVector(b.vel, dt);
     b.life -= dt;
-    if (b.life <= 0 || b.pos.z < -20) {
-      b.mesh.visible = false;
-      G.enemyBullets.splice(i, 1);
-      continue;
-    }
-    b.mesh.position.copy(b.pos);
+    if (b.life <= 0 || b.pos.z < -20) { G.enemyBullets.splice(i, 1); continue; }
+    glow.add(b.pos.x, b.pos.y, b.pos.z, 0xff2244, 2.6, 0.9); // 紅暈
+    glow.add(b.pos.x, b.pos.y, b.pos.z, 0xffe0e8, 0.9, 1.0); // 白熱核心
   }
 }
 
 /** 清空敵機子彈。 */
 export function resetEnemyBullets() {
-  for (const b of G.enemyBullets) b.mesh.visible = false;
   G.enemyBullets.length = 0;
+  glow.begin();
 }
