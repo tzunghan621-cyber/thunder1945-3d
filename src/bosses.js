@@ -272,7 +272,7 @@ const BOSS_PODS = {
     { ring: 8, angle: (i / 4) * Math.PI * 2, y: 0, x: i, r: 1.4, hp: 40, fires: 130 }
   )),
 };
-// boss 整體放大（M10）：chase cam 下 z=70~80 的 boss 只佔畫面一小塊，看不出部件、也不像「大型」。
+// boss 整體放大（M10）：chase cam 下遠處的 boss 只佔畫面一小塊，看不出部件、也不像「大型」。
 // 幾何、碰撞球、弱點位置/半徑、血條高度一起乘，邏輯仍只讀 pos + radius。
 export const BOSS_SCALE = 1.6;
 const podMat = new THREE.MeshBasicMaterial({ color: 0xffaa22 });
@@ -381,10 +381,10 @@ export function updateBoss(e, dt) {
   const emul = e.enraged ? BOSS_ENRAGE : { intervalMul: 1, moveMul: 1, bulletSpeedMul: 1 };
   // 門（L5）是固定建築：不暫停、持續朝玩家推進（飛機不能懸停，門會逼過來）；
   // 到 GATE.minZ 停在航道邊緣（純 DPS 賽，不穿到背後變無法攻擊）。
-  // 其他 boss：推到 z=70 就停（船/飛艇/飛機可以懸停）
+  // 其他 boss：推到 ENEMIES.boss.stopZ 就停（船/飛艇/飛機可以懸停）
   if (e.kind === 'gate') {
     e.pos.z = Math.max(e.pos.z - GATE.speed * emul.moveMul * dt, GATE.minZ);
-  } else if (e.pos.z > 70) {
+  } else if (e.pos.z > ENEMIES.boss.stopZ) {
     e.pos.z -= ENEMIES.boss.speed * emul.moveMul * dt;
   }
   e.phase += m.freq * emul.moveMul * dt;

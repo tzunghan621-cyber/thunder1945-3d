@@ -76,11 +76,19 @@ export async function run(api) {
      return { left: __G.powerups.length, shield: __G.shield };`,
     v => v.left === 0 && v.shield === true);
 
-  // 8) 機砲瞄準輔助（M12）：敵機偏離機頭 5°（直線彈道打不到）也能被機砲打掉
-  await test('機砲瞄準輔助打得到偏 5° 的敵機',
-    `${clear} __G.lockReload=99; const e=__spawnEnemy('strafe',{x:-5,y:8,z:60}); e.hp=3; ${wait(90)}
-     return { alive: __G.enemies.includes(e) };`,
-    v => v.alive === false);
+  // 8) 機砲瞄準輔助（M12；M12.1 收窄到 ±5°）：偏 4° 的敵機（直線彈道打不到）打得到；偏 10° 的不會被輔助
+  await test('機砲瞄準輔助：偏 4° 打得到、偏 10° 不輔助',
+    `${clear} const e=__spawnEnemy('strafe',{x:-4,y:8,z:60}); e.hp=3; ${wait(90)} const near=!__G.enemies.includes(e);
+     __G.enemies.slice().forEach(x=>__killEnemy(x)); __player.pos.set(0,8,0);
+     const f=__spawnEnemy('strafe',{x:-11,y:8,z:60}); f.hp=999; ${wait(30)} const far=f.hp;
+     return { nearKilled: near, farHp: far };`,
+    v => v.nearKilled === true && v.farHp === 999);
+
+  // 8b) 準星連動（M12.1）：輔助抓到目標 → 遠框滑到目標身上
+  await test('準星連動到輔助目標',
+    `${clear} const e=__spawnEnemy('gunship',{x:-3,y:9,z:70}); e.hp=9999; e.fireTimer=-9999; ${wait(40)}
+     const a=__aim(); return { d: +Math.hypot(a.x-e.pos.x, a.y-e.pos.y, a.z-e.pos.z).toFixed(1) };`,
+    v => v.d < 4);
 
   // 9) 觸控：右半屏輕點 = 翻滾；按住 = 鎖定、放開 = 齊射（真的派 CDP touch 事件，走 input.js）
   const W = await ev(`return innerWidth;`), H = await ev(`return innerHeight;`);
@@ -97,6 +105,13 @@ export async function run(api) {
   // 飛彈幾幀就命中消失、裝填也可能在 eval 往返間跑完 → 看鎖定的兩架是否被擊落（機砲已停）
   await test('觸控放開 → 齊射擊落', `${wait(30)} const left=__G.enemies.filter(e=>e.type==='strafe').length; __G.gunTimer=0; return { left, held: __G.lockHeld };`, v => !v.held && v.left === 0);
   await ev(`__config.INPUT.tapMs=window.__tap0; return 1;`);
+
+  // 10) 暫停按鈕（右上角，真的派 CDP 觸控到按鈕上）
+  const btn = await ev(`const r=document.getElementById('pause').getBoundingClientRect(); __G.paused=false; return { x: Math.round(r.x + r.width/2), y: Math.round(r.y + r.height/2) };`);
+  await api.cdpTouch('touchStart', [{ x: btn.x, y: btn.y, id: 3 }]); await api.cdpTouch('touchEnd', []);
+  const p1 = await ev(`return __G.paused;`);
+  await api.cdpTouch('touchStart', [{ x: btn.x, y: btn.y, id: 4 }]); await api.cdpTouch('touchEnd', []);
+  await test('暫停按鈕：按一下暫停、再按繼續', `return { first: ${p1}, second: __G.paused };`, v => v.first === true && v.second === false);
 
   const fails = results.filter(r => !r.ok);
   const errs = api.errors();

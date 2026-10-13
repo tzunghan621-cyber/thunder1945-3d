@@ -59,6 +59,13 @@ if (musicBtn) {
   musicBtn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setMusicButton(toggleMusic()); });
 }
 
+// ---- 暫停按鈕（右上角；觸控玩家沒有 P 鍵）。圖示由 ui.js 每幀依狀態更新 ----
+const pauseBtn = document.getElementById('pause');
+if (pauseBtn) pauseBtn.addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  if (G.state === 'playing') { G.paused = !G.paused; G.lockHeld = false; }
+});
+
 // 失焦/切離暫停。直接調 pauseAudio()：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的
 // 暫停偵測不會執行，若不在此直接凍結 AudioContext，BGM 會照播。
 function pauseOnHide() {

@@ -176,10 +176,17 @@ async function init() {
     sfx('explosion');
     if (salvoMult >= 2) showToast(`LOCK ×${salvoMult}`, '#ff8866');
   });
-  on('hit', e => { // 機砲 10 發/秒：音效節流，不然整段都是敲擊聲
+  on('hit', ({ enemy: e, src }) => {
+    if (e.type === 'boss' && e.podsAlive > 0) { // 打在裝甲上：悶響（提示該打弱點）
+      if (G.time - _lastImpact < 6) return;
+      _lastImpact = G.time; sfx('armor'); return;
+    }
+    if (src === 'gun') { // 機砲：清脆的命中聲（節流 3 幀，10 發/秒仍聽得出連擊）
+      if (G.time - _lastImpact < 3) return;
+      _lastImpact = G.time; sfx('hitTick'); return;
+    }
     if (G.time - _lastImpact < 6) return;
-    _lastImpact = G.time;
-    sfx(e.type === 'boss' && e.podsAlive > 0 ? 'armor' : 'impact');
+    _lastImpact = G.time; sfx('impact');
   });
   on('lock', n => sfx('lock', n));
   on('salvo', n => sfx('salvo', n));
@@ -269,6 +276,7 @@ async function init() {
     window.__findLock = bl.findLockTarget;
     window.__config = await import('./config.js');
     window.__audio = await import('./audio.js'); // getMusicState() / getAudioState()
+    window.__aim = (await import('./gun.js')).getAimPoint; // 準星位置（測試準星連動）
     window.__resetWaves = resetWaves;
     window.__jumpWave = debugJumpWave;
     window.__setEnvLevel = setEnvironmentLevel;

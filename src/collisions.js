@@ -36,8 +36,10 @@ function segHitsSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
   return dx * dx + dy * dy + dz * dz < r * r;
 }
 
-/** 對敵機造成傷害（裝甲減傷 + 火花 + 擊落）。salvo = 飛彈所屬齊射（機砲 null）。 */
-function damageEnemy(e, dmg, salvo) {
+/** 對敵機造成傷害（裝甲減傷 + 火花 + 擊落）。salvo = 飛彈所屬齊射（機砲 null）。
+ *  src = 'gun' | 'missile'（回饋用：機砲命中要有自己的手感）。 */
+function damageEnemy(e, dmg, salvo, src) {
+  e.hitFlash = 7; // 受擊閃白 + 抖動（enemies.js / engineGlow.js）
   if (e.type === 'boss' && e.podsAlive > 0) {
     dmg *= BOSS_ARMOR.dmgMul;
     e.armorFlash = 8;
@@ -47,10 +49,12 @@ function damageEnemy(e, dmg, salvo) {
   if (e.hp <= 0) {
     let mult = 1;
     if (salvo) { salvo.kills++; mult = Math.min(salvo.kills, LOCK.salvoMultCap); }
-    killEnemy(e, mult);
+    killEnemy(e, mult, src);
   } else {
-    emit('hit', e);
-    spawnHitSpark(e.pos.x, e.pos.y, e.pos.z);
+    emit('hit', { enemy: e, src });
+    // 火花朝玩家方向噴（-z）：從機尾視角才看得到「打中了」
+    if (src === 'gun') spawnHitSpark(e.pos.x, e.pos.y, e.pos.z - e.radius * 0.6, 0xfff0a0, 7, 1.1, -0.5);
+    else spawnHitSpark(e.pos.x, e.pos.y, e.pos.z);
   }
 }
 
@@ -77,7 +81,7 @@ export function checkCollisions() {
   for (let i = rounds.length - 1; i >= 0; i--) {
     const r = rounds[i];
     const e = sweptHit(r.prev, r.pos, r.radius);
-    if (e) { killRound(i); damageEnemy(e, GUN.dmg[G.powerLevel], null); }
+    if (e) { killRound(i); damageEnemy(e, GUN.dmg[G.powerLevel], null, 'gun'); }
   }
 
   // ---- 鎖定飛彈 vs 敵機：有鎖定目標的飛彈只會打到自己的目標（鎖定 = 保證命中，
@@ -92,7 +96,7 @@ export function checkCollisions() {
     } else {
       e = sweptHit(p, b.pos, b.radius);
     }
-    if (e) { killBullet(b); damageEnemy(e, LOCK.missileDmg, b.salvo); }
+    if (e) { killBullet(b); damageEnemy(e, LOCK.missileDmg, b.salvo, 'missile'); }
   }
 
   if (!playerVulnerable()) { pickups(); return; }

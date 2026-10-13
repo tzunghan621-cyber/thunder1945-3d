@@ -53,7 +53,8 @@ main.js loop()
 | 波次內容 | `WAVE.level1` ~ `WAVE.level6` |
 | boss 血量/移動/彈型/狂暴 | `BOSS_MODES[關卡]`、`BOSS_ENRAGE`、`BOSS_ARMOR` |
 | boss 弱點位置/血量 | `src/bosses.js` 的 `BOSS_PODS`（跟幾何綁在一起，所以放這裡） |
-| 機砲瞄準輔助角度 | `GUN.assistCos`（cos 值，0.9925 ≈ ±7°）|
+| 機砲瞄準輔助角度 | `GUN.assistCos`（cos 值，0.9962 ≈ ±5°）|
+| boss 停下的距離 / 要塞門推進下限 | `ENEMIES.boss.stopZ` / `GATE.minZ` |
 | 道具掉率/彈出/飛行速度 | `POWERUP` |
 | 音樂（每關曲子：速度/調/和弦/鼓型） | `src/audio.js` 的 `MOODS`、`DRUMS`、`BASS` |
 | 操作手感（觸控輕點判定等） | `INPUT` |
@@ -117,7 +118,7 @@ python -m http.server 8766
 ```
 
 **除錯網址參數**
-- `?debug=1`：開放 `window.__G`（狀態）、`__spawnEnemy(型別, {x,y,z})`、`__killEnemy`、`__resetWaves(關卡)`、
+- `?debug=1`：開放 `window.__G`（狀態）、`__aim()`（準星位置）、`__audio`（音樂狀態）、`__spawnEnemy(型別, {x,y,z})`、`__killEnemy`、`__resetWaves(關卡)`、
   `__jumpWave(波次 0~5)`、`__setEnvLevel(關卡)`、`__restart(全新?)`、`__scene`、`__renderer`、`__config`。
   另可設 `__G.debugNoWaves = true` 停止波次生成。
 - `?test=1&debug=1`：遊戲中按數字鍵生成敵機（1-9 一般敵機、0 = 當關 boss）。
@@ -129,7 +130,7 @@ node tools/cdp.mjs "http://127.0.0.1:8766/index.html?debug=1" tools/verify-m10.m
 
 | 腳本 | 用途 |
 |---|---|
-| `verify-m10.mjs` | **回歸測試**（11 項 assert：扇形彈、鎖定齊射、翻滾無敵、boss 弱點、波次、道具送達、機砲瞄準輔助、觸控），失敗 exit 1。改完程式先跑這個。 |
+| `verify-m10.mjs` | **回歸測試**（13 項 assert：扇形彈、鎖定齊射、翻滾無敵、boss 弱點、波次、道具送達、機砲瞄準輔助 ±5°、準星連動、觸控、暫停按鈕），失敗 exit 1。改完程式先跑這個。 |
 | `balance-bosses.mjs` | bot 打 6 關 boss，印每關秒數/掉命（`PW=0..3` 固定火力） |
 | `balance-run.mjs` | bot 從第 1 關打到全破，檢查會不會卡關、整場多長 |
 | `shots-levels.mjs` / `shots-models.mjs` | 6 關場景 / 模型展示截圖（`TAG=xxx` 加檔名後綴，做前後對比） |

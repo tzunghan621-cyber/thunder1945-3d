@@ -29,7 +29,7 @@ export const GUN = {
   radius: 0.9,              // 碰撞半徑（M12：0.5 → 0.9，chase cam 看不出遠近，判定要寬容）
   // 瞄準輔助（M12）：機頭 ±assistDeg 內最接近準星中心的敵機 → 彈道修正朝它飛（射擊遊戲常見的輔助）。
   // 仍需要「大致對準」：圓錐外的敵機照樣打不到。
-  assistCos: 0.9925,        // cos(7°)
+  assistCos: 0.9962,        // cos(5°)（M12.1：7° → 5°，玩家回饋 7° 太自動）
   assistRange: 140,
   maxCount: 160,            // InstancedMesh 上限
   rapidMul: 0.5,            // RAPID 道具期間射擊間隔倍率
@@ -155,7 +155,8 @@ export const ENEMIES = {
     // spawnEnemy 通用邏輯需要的生成參數（hp/score 會被 initBoss 依關卡覆蓋）。
     hp: 50,
     score: 2000,
-    speed: 0.3,          // 推進速度（推到 z=80 停；門 L5 走 GATE）
+    speed: 0.3,          // 推進速度（推到 stopZ 停；門 L5 走 GATE）
+    stopZ: 100,          // 停在哪個距離（M12.1：70 → 100，放大 1.6 倍的 boss 停在 70 壓迫感太近、彈幕反應時間太短）
     hitboxRadius: 3.0,   // 初始碰撞盒（initBoss 依關卡覆蓋成 bossHitbox）
     spawnZ: 160,
     despawnZ: -999,      // boss 不 despawn
@@ -576,19 +577,20 @@ export const ENEMY_BULLET = {
 // fire: single 單發 / spread 三向扇 / burst 連發 / ring 環形
 // enrage: 殘血狂暴模式（hp ≤ 30% 觸發，換用更兇的彈型）
 export const BOSS_MODES = {
-  1: { hp: 240, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
-  2: { hp: 300, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
-  3: { hp: 420, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } }, // 航母（M11 由 L4 移來）
-  4: { hp: 340, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } }, // 轟炸機（M11 由 L3 移來）
-  5: { hp: 600, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
-  6: { hp: 620, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
+  // M12.1：boss 停點 70 → 100 後子彈飛行時間 +43%，bulletSpeed 全部 ×1.2 補回一部分壓力
+  1: { hp: 240, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4.8, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
+  2: { hp: 300, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 5.4, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
+  3: { hp: 420, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 6.0, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } }, // 航母（M11 由 L4 移來）
+  4: { hp: 340, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 6.0, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } }, // 轟炸機（M11 由 L3 移來）
+  5: { hp: 600, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 6.6, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
+  6: { hp: 620, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 7.2, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
 };
 
 // L5 要塞門：固定建築持續朝玩家推進（飛機不能懸停，門會逼過來）。
 // 到 minZ 停在航道邊緣（純 DPS 賽，不會穿到背後變無法攻擊）。
 export const GATE = {
   speed: 0.05,   // 推進速度（world units / frame；z160→minZ 約 49s；砲塔 2×45 + 核心 450，bot PW3 實測約 25s）
-  minZ: 12,      // 推進下限（到航道邊緣就停，繼續開火）
+  minZ: 30,      // 推進下限（停下來繼續開火；M12.1：12 → 30，太貼臉）
 };
 
 // boss 裝甲（M10）：弱點 pod 還在時，核心只吃 dmgMul 倍傷害（打弱點才是正解）。

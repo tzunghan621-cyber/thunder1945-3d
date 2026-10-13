@@ -78,6 +78,17 @@ export function sfx(name, arg = 1) {
       o.start(t); o.stop(t + 0.3);
       break;
     }
+    case 'hitTick': { // 機砲命中（短促高頻「喀」+ 一點噪音：清脆、密集也不吵）
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(2200, t);
+      o.frequency.exponentialRampToValueAtTime(700, t + 0.035);
+      env(g, t, 0.12, 0.04);
+      o.connect(g).connect(masterGain);
+      o.start(t); o.stop(t + 0.05);
+      break;
+    }
     case 'armor': { // 打在裝甲上（悶響，告訴玩家打錯地方）
       const o = ctx.createOscillator();
       const g = ctx.createGain();

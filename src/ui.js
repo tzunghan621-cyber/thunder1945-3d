@@ -64,7 +64,13 @@ export function tickToast(dt) {
   }
 }
 
+const pauseBtn = document.getElementById('pause');
 export function updateUI() {
+  if (pauseBtn) { // 只在遊戲中顯示；暫停時變播放鍵
+    pauseBtn.style.display = G.state === 'playing' ? 'block' : 'none';
+    const icon = G.paused ? '▶' : 'Ⅱ';
+    if (pauseBtn.textContent !== icon) pauseBtn.textContent = icon;
+  }
   const maxLocks = LOCK.maxLocks[G.powerLevel];
   const lock = G.lockReload > 0 ? 'RELOAD' : G.lockHeld ? `LOCK ${G.locks.length}/${maxLocks}` : `MSL ×${maxLocks}`;
   const roll = G.rollCd > 0 ? 'ROLL ··' : 'ROLL ✓';
@@ -92,7 +98,7 @@ ${lock}  ${roll}${pw}${sh}${rapid}`;
     menuEl.innerHTML = `GAME OVER<br><span style="font-size:14px">${STORY.player}中彈<br>SCORE ${G.score}（最高 ${Math.max(G.highScore, G.score)}）<br>觸控 / Enter 接關（第 ${G.level} 關 ${LEVEL_NAMES[G.level - 1] || ''}）<br><span style="font-size:12px;opacity:0.8">接關：分數歸零、火力 -1</span></span>`;
   } else if (G.paused) {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = 'PAUSED<br><span style="font-size:14px">按 P 繼續</span>';
+    menuEl.innerHTML = 'PAUSED<br><span style="font-size:14px">按 P、點畫面或 ▶ 繼續</span>';
   } else {
     menuEl.style.display = 'none';
   }

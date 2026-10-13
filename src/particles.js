@@ -33,13 +33,14 @@ export function spawnExplosion(x, y, z, color, big = false) {
   }
 }
 
-/** 命中火花：少量、短命、亮色。 */
-export function spawnHitSpark(x, y, z, color = 0xffdd66) {
-  for (let i = 0; i < 5; i++) {
+/** 命中火花：短命亮點。n = 顆數、size = 大小、vz = 往 z 的偏移速度（負 = 朝玩家噴，從機尾看得到）。 */
+export function spawnHitSpark(x, y, z, color = 0xffdd66, n = 5, size = 0.7, vz = 0) {
+  if (size > 0.9) push({ x, y, z, vx: 0, vy: 0, vz: 0, life: 4, max: 4, color: 0xffffff, size: size * 2.6, grow: 0.3, drag: 1 }); // 命中閃光
+  for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
     const sp = 0.25 + Math.random() * 0.5;
-    push({ x, y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (Math.random() - 0.5) * sp,
-      life: 8 + Math.random() * 6, max: 14, color, size: 0.7, grow: 0, drag: 0.9 });
+    push({ x, y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (Math.random() - 0.5) * sp + vz,
+      life: 8 + Math.random() * 6, max: 14, color, size, grow: 0, drag: 0.9 });
   }
 }
 

@@ -3,13 +3,15 @@
 //  常駐自動射擊、直線往 +z 飛：玩家「開飛機對準敵機」就是瞄準。
 //  渲染：單一 InstancedMesh（160 發 = 1 次 draw call），手機端負擔極小。
 //  準星：機頭前方 z=30 / z=70 兩個框（Star Fox 式），讓 chase cam 下看得出彈道落點。
-//  瞄準輔助（M12）：機頭 ±7° 內有敵機 → 整輪彈道修正朝它，遠框變黃（GUN.assistCos）。
+//  瞄準輔助（M12）：機頭 ±5° 內有敵機 → 整輪彈道修正朝它；準星連動滑到目標上、變黃（GUN.assistCos）。
+//  命中標記：機砲打中準星閃白、擊落閃橘。
 // ============================================================
 import * as THREE from 'three';
 import { G } from './game.js';
 import { GUN, LOCK } from './config.js';
 import { scene, camera } from './three-setup.js';
 import { createGlowLayer } from './fx.js';
+import { on } from './events.js';
 
 // ---- 彈體（InstancedMesh）----
 const roundGeo = new THREE.BoxGeometry(0.32, 0.32, 3.2); // 從機尾看是迎著彈道方向 → 要夠粗才看得見
@@ -24,6 +26,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
 const _fwd = new THREE.Vector3(0, 0, 1);
 const _dir = new THREE.Vector3();
+const _aimPt = new THREE.Vector3(0, 8, 70), _aimGoal = new THREE.Vector3();
 
 // ---- 準星：近框（z=30）+ 遠框（z=70）；按住鎖定時遠框換成鎖定範圍圈 ----
 function buildFrame(size, color, mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthTest: false, fog: false })) {
@@ -119,20 +122,36 @@ export function updateGun(dt) {
   tracer.begin();
   for (const r of arr) tracer.add(r.pos.x, r.pos.y, r.pos.z, 0xffe070, 1.1, 1);
   if (muzzle > 0) { muzzle -= dt; tracer.add(G.px, G.py, G.pz + 2.6, 0xfff0b0, 1.6, 1); }
-  // 準星：跟機頭（機砲直線飛 → 準星就是彈道）
+  // 準星連動（M12.1）：準星 = 實際彈道。沒目標 → 正前方；輔助抓到目標 → 遠框滑到目標身上、
+  // 近框落在「機頭 → 目標」連線的 z=30 處。平滑跟隨（不瞬移，換目標時看得出準星在轉）。
+  if (assistTarget) _aimGoal.copy(assistTarget.pos);
+  else _aimGoal.set(G.px, G.py, G.pz + LOCK.reticleZ);
+  _aimPt.lerp(_aimGoal, 1 - Math.pow(1 - 0.35, dt));
+  _aimPt.z = Math.max(_aimPt.z, G.pz + 12);
+  const k = 30 / (_aimPt.z - G.pz);
   nearFrame.visible = farFrame.visible = true;
-  nearFrame.position.set(G.px, G.py, G.pz + 30);
-  farFrame.position.set(G.px, G.py, G.pz + LOCK.reticleZ);
-  lockRing.position.copy(farFrame.position);
+  nearFrame.position.set(G.px + (_aimPt.x - G.px) * k, G.py + (_aimPt.y - G.py) * k, G.pz + 30);
+  farFrame.position.copy(_aimPt);
+  // 鎖定圈是「機頭前方圓錐」，跟著機頭，不跟輔助目標
+  lockRing.position.set(G.px, G.py, G.pz + LOCK.reticleZ);
   lockRing.visible = G.lockHeld;
   farFrame.visible = !G.lockHeld;
-  // 準星回饋：輔助有抓到目標 → 遠框變亮黃、略縮（「現在開火打得到」）
+  // 準星回饋：抓到目標 → 黃、略縮；命中 → 閃白放大（hit marker）；擊落 → 閃橘
   const on = !!assistTarget;
-  frameMat.color.setHex(on ? 0xffe060 : 0x88ffaa);
-  frameMat.opacity = on ? 1 : 0.8;
-  farFrame.scale.setScalar(on ? 0.8 : 1);
+  if (hitMark > 0) hitMark -= dt;
+  const hm = Math.max(0, hitMark) / 8;
+  frameMat.color.setHex(hm > 0 ? (killMark ? 0xff7a30 : 0xffffff) : on ? 0xffe060 : 0x88ffaa);
+  frameMat.opacity = on || hm > 0 ? 1 : 0.8;
+  // 遠框在目標上：大小跟著距離縮放，螢幕上看起來一樣大
+  const distScale = (_aimPt.z - G.pz) / LOCK.reticleZ;
+  farFrame.scale.setScalar(((on ? 0.8 : 1) + hm * 0.45) * distScale);
   for (const o of [nearFrame, farFrame, lockRing]) o.quaternion.copy(camera.quaternion);
 }
+
+// 命中標記：機砲打中 → 準星閃白放大；機砲擊落 → 閃橘（「這發有中」的即時確認）
+let hitMark = 0, killMark = false;
+on('hit', ({ src }) => { if (src === 'gun') { hitMark = 8; killMark = false; } });
+on('kill', ({ src }) => { if (src === 'gun') { hitMark = 12; killMark = true; } });
 
 function syncInstances() {
   const arr = G.gunRounds;
@@ -146,6 +165,9 @@ function syncInstances() {
   rounds.count = arr.length;
   rounds.instanceMatrix.needsUpdate = true;
 }
+
+/** debug：準星（遠框）目前位置。 */
+export function getAimPoint() { return _aimPt; }
 
 /** 命中回收（collisions.js 呼叫；i = G.gunRounds 索引）。 */
 export function killRound(i) {

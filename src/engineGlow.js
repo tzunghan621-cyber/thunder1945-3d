@@ -31,6 +31,10 @@ export function updateEngineGlow(dt) {
       layer.add(_v.x, _v.y, _v.z, 0x5070ff, 1.6 * f, 0.35);
     }
   }
+  // 敵機受擊閃白（敵機共用材質無法逐架染色 → 疊一個白熱光點）
+  for (const e of G.enemies) {
+    if (e.hitFlash > 0 && e.type !== 'boss') layer.add(e.pos.x, e.pos.y, e.pos.z - e.radius * 0.3, 0xffffff, (e.radius + 0.6) * 2.2 * (e.hitFlash / 7), 0.9);
+  }
   // 敵機噴口
   for (const e of G.enemies) {
     const list = ENEMY_ENGINES[e.type];

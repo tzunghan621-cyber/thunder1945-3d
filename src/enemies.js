@@ -145,6 +145,15 @@ export function updateEnemies(dt) {
         break;
     }
     e.mesh.position.copy(e.pos);
+    // 受擊抖動（只抖 mesh，碰撞位置 e.pos 不動）；boss 太大不抖
+    if (e.hitFlash > 0) {
+      e.hitFlash -= dt;
+      if (e.type !== 'boss') {
+        const k = 0.12 * (e.hitFlash / 7) * (e.radius + 0.5);
+        e.mesh.position.x += (Math.random() - 0.5) * k;
+        e.mesh.position.y += (Math.random() - 0.5) * k;
+      }
+    }
     // 姿態：banking（橫向速度→傾斜）+ pitch（垂直速度→機頭俯仰），飛機感
     // turret 固定（lookAt 砲管）、boss 大型（船/門/球不 banking）→ 排除
     if (e.type !== 'turret' && e.type !== 'boss' && e.type !== 'pod') {
@@ -247,7 +256,7 @@ function spawnPods(boss) {
 }
 
 /** 敵機被擊毀（碰撞模組呼叫）。salvoMult = 同一齊射第 n 架的倍率（機砲擊落 = 1）。回傳分數。 */
-export function killEnemy(e, salvoMult = 1) {
+export function killEnemy(e, salvoMult = 1, src = null) {
   // combo：擊落 +1、重設倒數、按倍率計分
   G.combo += 1;
   G.comboTimer = COMBO.window;
@@ -273,7 +282,7 @@ export function killEnemy(e, salvoMult = 1) {
   } else if (e.type !== 'boss') {
     maybeDrop(e.pos.x, e.pos.y, e.pos.z);
   }
-  emit('kill', { enemy: e, pts, salvoMult });
+  emit('kill', { enemy: e, pts, salvoMult, src });
   removeEnemy(e);
   // boss 死：清場剩餘護衛雜兵與弱點（避免殘留到下一波）
   if (e.type === 'boss') clearGuards();
