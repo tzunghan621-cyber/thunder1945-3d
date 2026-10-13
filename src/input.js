@@ -1,12 +1,12 @@
 // ============================================================
 //  input.js — 鍵盤 + 觸控（WASD/方向鍵 + 浮動搖桿）。
 //  鍵盤：WASD/方向鍵移動、空白鍵（或 J）按住鎖定/放開齊射、Shift（或 K）翻滾、
-//        Enter 開始/重開、P/Esc 暫停。機砲常駐自動射擊。
+//        Enter 開始/重開、P/Esc 暫停、M 音樂開關。機砲常駐自動射擊。
 //  觸控：左半屏浮動搖桿移動；右半屏按住 = 鎖定、放開 = 齊射；
 //        右半屏輕點（< INPUT.tapMs）= 翻滾（期間順手鎖到的取消，不齊射）。選單/暫停/GameOver 觸控即操作。
 // ============================================================
 import { G } from './game.js';
-import { pauseAudio } from './audio.js';
+import { pauseAudio, toggleMusic, isMusicOn } from './audio.js';
 import { INPUT } from './config.js';
 
 // 測試模式：?test=1&debug=1 按數字鍵生成各型敵機（1-9 一般敵機、0 = 當關 boss）
@@ -37,6 +37,7 @@ window.addEventListener('keydown', e => {
     if (isLockKey(e.key)) G.lockHeld = true;
     if (isRollKey(e.key)) G.rollQueued = true;
   }
+  if ((e.key === 'm' || e.key === 'M') && !e.repeat) setMusicButton(toggleMusic());
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (G.state === 'playing' || G.paused)) {
     G.paused = !G.paused;
   }
@@ -45,6 +46,18 @@ window.addEventListener('keyup', e => {
   G.keys[e.key] = false;
   if (isLockKey(e.key)) G.lockHeld = false;
 });
+
+// ---- 音樂開關按鈕（右上角；觸控玩家沒有 M 鍵）----
+const musicBtn = document.getElementById('music');
+function setMusicButton(on) {
+  if (!musicBtn) return;
+  musicBtn.style.textDecoration = on ? 'none' : 'line-through';
+  musicBtn.style.opacity = on ? '0.8' : '0.4';
+}
+if (musicBtn) {
+  setMusicButton(isMusicOn());
+  musicBtn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setMusicButton(toggleMusic()); });
+}
 
 // 失焦/切離暫停。直接調 pauseAudio()：切離/收掉瀏覽器時 rAF 停跳、main.js 迴圈的
 // 暫停偵測不會執行，若不在此直接凍結 AudioContext，BGM 會照播。

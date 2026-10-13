@@ -53,7 +53,9 @@ main.js loop()
 | 波次內容 | `WAVE.level1` ~ `WAVE.level6` |
 | boss 血量/移動/彈型/狂暴 | `BOSS_MODES[關卡]`、`BOSS_ENRAGE`、`BOSS_ARMOR` |
 | boss 弱點位置/血量 | `src/bosses.js` 的 `BOSS_PODS`（跟幾何綁在一起，所以放這裡） |
-| 道具掉率/效果 | `POWERUP` |
+| 機砲瞄準輔助角度 | `GUN.assistCos`（cos 值，0.9925 ≈ ±7°）|
+| 道具掉率/彈出/飛行速度 | `POWERUP` |
+| 音樂（每關曲子：速度/調/和弦/鼓型） | `src/audio.js` 的 `MOODS`、`DRUMS`、`BASS` |
 | 操作手感（觸控輕點判定等） | `INPUT` |
 
 改完用 bot 量一下（§4 `balance-bosses`），難度曲線應該逐關上升。
@@ -98,6 +100,12 @@ main.js loop()
 boss `bosses.js BOSS_BUILDERS`。改成回傳 GLTFLoader 載入的場景即可，邏輯層不動
 （注意：載入是非同步的，要在遊戲開始前預載）。
 
+### 改音樂
+`audio.js` 的 `MOODS.<曲>`：`bpm`、`root`（MIDI 音高，60 = 中央 C）、`scale`（`SCALES` 的 key）、
+`prog`（4 小節和弦的音階級數，0 = 主和弦）、`drums`（`DRUMS` 的鼓型）、`bass`（`BASS` 的節奏）、`seed`（換旋律）。
+哪個時機播哪首在 `main.js`（每關開始 `startMusic('L'+關卡)`、`bossSpawn` 切 boss 曲、狀態切換播短樂句）。
+改完用 `tools/record-music.mjs` 錄樣本來聽，並看峰值（≥ 1.0 = 破音）。
+
 ### 加回饋（音效/震動/提示）
 邏輯處 `emit('名字', 資料)` → `main.js` 加 `on('名字', …)`；新音效在 `audio.js` 的 `sfx()` 加一個 case（WebAudio 合成，無音檔）。
 
@@ -121,12 +129,13 @@ node tools/cdp.mjs "http://127.0.0.1:8766/index.html?debug=1" tools/verify-m10.m
 
 | 腳本 | 用途 |
 |---|---|
-| `verify-m10.mjs` | **回歸測試**（10 項 assert：扇形彈、鎖定齊射、翻滾無敵、boss 弱點、波次、道具、觸控），失敗 exit 1。改完程式先跑這個。 |
+| `verify-m10.mjs` | **回歸測試**（11 項 assert：扇形彈、鎖定齊射、翻滾無敵、boss 弱點、波次、道具送達、機砲瞄準輔助、觸控），失敗 exit 1。改完程式先跑這個。 |
 | `balance-bosses.mjs` | bot 打 6 關 boss，印每關秒數/掉命（`PW=0..3` 固定火力） |
 | `balance-run.mjs` | bot 從第 1 關打到全破，檢查會不會卡關、整場多長 |
 | `shots-levels.mjs` / `shots-models.mjs` | 6 關場景 / 模型展示截圖（`TAG=xxx` 加檔名後綴，做前後對比） |
 | `perf-stress.mjs` | 壓力場景（15 敵機 + 50 敵彈 + 連續爆炸）的 draw call 與幀時間 |
 | `perf-breakdown.mjs` | 逐項關閉天空/地面/雲/道具，量每項成本（`LEVEL=1..6`） |
+| `record-music.mjs` | 錄每首 BGM 樣本（webm，可直接聽）+ 量響度/峰值 |
 | `autopilot.js` | 規則型 bot（頁面注入，走真人輸入路徑），上面 balance 腳本用 |
 | `legacy/` | M10 以前的舊腳本，已不適用 |
 

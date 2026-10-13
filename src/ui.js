@@ -77,7 +77,7 @@ export function updateUI() {
 ${lock}  ${roll}${pw}${sh}${rapid}`;
   if (G.state === 'menu') {
     menuEl.style.display = 'block';
-    menuEl.innerHTML = `STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:13px;line-height:1.5">${STORY.tagline.replace('\n', '<br>')}</span><br><span style="font-size:14px">觸控 / Enter 開始</span><br><span style="font-size:12px;line-height:1.6">機砲自動射擊——開飛機對準敵機<br>鍵盤：方向鍵移動・<b>按住空白鍵</b>掃過敵機鎖定、<b>放開齊射</b>・Shift 翻滾閃避<br>觸控：左搖桿移動・右半屏<b>按住鎖定／放開齊射</b>・右半屏輕點翻滾<br>一次齊射擊落越多，分數倍率越高</span>`;
+    menuEl.innerHTML = `STORM STRIKE<br><span style="font-size:14px">風暴突擊</span><br><span style="font-size:13px;line-height:1.5">${STORY.tagline.replace('\n', '<br>')}</span><br><span style="font-size:14px">觸控 / Enter 開始</span><br><span style="font-size:12px;line-height:1.6">機砲自動射擊——開飛機對準敵機<br>鍵盤：方向鍵移動・<b>按住空白鍵</b>掃過敵機鎖定、<b>放開齊射</b>・Shift 翻滾閃避・M 音樂<br>觸控：左搖桿移動・右半屏<b>按住鎖定／放開齊射</b>・右半屏輕點翻滾<br>一次齊射擊落越多，分數倍率越高</span>`;
   } else if (G.state === 'levelclear') {
     menuEl.style.display = 'block';
     const nextName = LEVEL_NAMES[getLevel()] || '';

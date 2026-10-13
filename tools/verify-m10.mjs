@@ -70,13 +70,19 @@ export async function run(api) {
      ${wait(90)} __G.debugNoWaves=true; return { tag0: tag, tag1: __G.waveTag, alive };`,
     v => v.alive > 0 && v.tag0 === v.tag1);
 
-  // 7) 道具不再自動飛向玩家
-  await test('道具隨世界漂來、遠處不吸附',
-    `${clear} __spawnPU('shield', 20, 8, 60); const p=__G.powerups[__G.powerups.length-1];
-     ${wait(30)} return { x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(1) };`,
-    v => v.x === 20 && v.z < 60);
+  // 7) 道具送上門（M12）：掉在遠處也會在 ~2 秒內飛到玩家身上被拾取
+  await test('道具會送到玩家身上',
+    `${clear} __G.shield=false; __spawnPU('shield', 20, 14, 80); ${wait(150)}
+     return { left: __G.powerups.length, shield: __G.shield };`,
+    v => v.left === 0 && v.shield === true);
 
-  // 8) 觸控：右半屏輕點 = 翻滾；按住 = 鎖定、放開 = 齊射（真的派 CDP touch 事件，走 input.js）
+  // 8) 機砲瞄準輔助（M12）：敵機偏離機頭 5°（直線彈道打不到）也能被機砲打掉
+  await test('機砲瞄準輔助打得到偏 5° 的敵機',
+    `${clear} __G.lockReload=99; const e=__spawnEnemy('strafe',{x:-5,y:8,z:60}); e.hp=3; ${wait(90)}
+     return { alive: __G.enemies.includes(e) };`,
+    v => v.alive === false);
+
+  // 9) 觸控：右半屏輕點 = 翻滾；按住 = 鎖定、放開 = 齊射（真的派 CDP touch 事件，走 input.js）
   const W = await ev(`return innerWidth;`), H = await ev(`return innerHeight;`);
   const pt = [{ x: Math.round(W * 0.8), y: Math.round(H * 0.5), id: 1 }];
   // headless 軟體渲染下 CDP 派送的觸控間隔可達數秒，做不出真正的 180ms 輕點 → 測試時放寬門檻，只驗證程式路徑

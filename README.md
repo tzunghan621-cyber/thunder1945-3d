@@ -30,10 +30,11 @@ python -m http.server 8000
 | 操作 | 鍵盤 | 觸控 |
 |---|---|---|
 | 移動 | WASD / 方向鍵 | 左半屏搖桿 |
-| 機砲 | 自動射擊——**開飛機對準敵人** | 同左 |
+| 機砲 | 自動射擊——**開飛機大致對準敵人**（有瞄準輔助，準星變黃 = 打得到） | 同左 |
 | 鎖定齊射 | **按住**空白鍵掃過敵人、**放開**發射 | 右半屏按住 / 放開 |
 | 翻滾閃避 | Shift | 右半屏輕點 |
 | 暫停 | P / Esc | 切離畫面自動暫停 |
+| 音樂開關 | M | 右上角 ♪ |
 
 一次齊射擊落越多架，分數倍率越高。Boss 先打掉發光弱點，核心才打得動。地面上的紅色影子 = 會撞上你。
 
@@ -72,7 +73,7 @@ src/
   particles.js        爆炸、火花
   engineGlow.js       引擎噴焰、飛彈尾焰
   ui.js               HUD、選單、過關、GameOver、toast
-  audio.js            WebAudio 即時合成音效與 BGM（無音檔）
+  audio.js            WebAudio 即時合成音效 + 程序生成 BGM（每關一首、boss 曲；無音檔）
 tools/                測試、平衡 bot、截圖、效能量測（說明見 DEV-GUIDE §4）
 docs/                 GDD / DEV-GUIDE / CHANGELOG
 ```
@@ -83,7 +84,7 @@ docs/                 GDD / DEV-GUIDE / CHANGELOG
 python -m http.server 8766
 node tools/cdp.mjs "http://127.0.0.1:8766/index.html?debug=1" tools/verify-m10.mjs
 ```
-10 項回歸測試，失敗會 exit 1。需要本機有 Chrome（headless 軟體渲染，不需要 GPU）。
+11 項回歸測試，失敗會 exit 1。需要本機有 Chrome（headless 軟體渲染，不需要 GPU）。
 
 ## 部署
 

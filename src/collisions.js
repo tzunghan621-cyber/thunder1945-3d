@@ -77,7 +77,7 @@ export function checkCollisions() {
   for (let i = rounds.length - 1; i >= 0; i--) {
     const r = rounds[i];
     const e = sweptHit(r.prev, r.pos, r.radius);
-    if (e) { killRound(i); damageEnemy(e, GUN.dmg, null); }
+    if (e) { killRound(i); damageEnemy(e, GUN.dmg[G.powerLevel], null); }
   }
 
   // ---- 鎖定飛彈 vs 敵機：有鎖定目標的飛彈只會打到自己的目標（鎖定 = 保證命中，

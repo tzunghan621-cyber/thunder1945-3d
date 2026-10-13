@@ -45,7 +45,7 @@ async function init() {
   const { player, updatePlayer } = await import('./player.js');
   const { updateEngineGlow } = await import('./engineGlow.js');
   const { updateEnvironment, setEnvironmentLevel } = await import('./environment.js');
-  const { initAudio, sfx, stopMusic, startMusic, pauseAudio, resumeAudio } = await import('./audio.js');
+  const { initAudio, sfx, startMusic, setMusicIntensity, musicStinger, pauseAudio, resumeAudio } = await import('./audio.js');
 
   // 預編譯所有 shader（爆炸/拖尾/道具等 material），避免「第一發擊落」時
   // 手機 GPU 首次編譯 shader 造成卡頓。
@@ -135,11 +135,15 @@ async function init() {
     // 切關偵測：大字 banner
     if (G.state === 'playing' && G.level !== _prevLevel) {
       showLevelBanner(G.level);
+      startMusic('L' + G.level); // 每關一首（下一小節切換）
       _prevLevel = G.level;
     }
     // 狀態切換偵測：進入 gameover/victory → 存高紀錄
     if (G.state !== _prevState) {
       if (G.state === 'gameover' || G.state === 'victory') saveHighScore();
+      if (G.state === 'levelclear') musicStinger('clear');
+      if (G.state === 'gameover') musicStinger('over');
+      if (G.state === 'victory') musicStinger('victory');
       _prevState = G.state;
     }
     update(dtr);
@@ -158,7 +162,7 @@ async function init() {
     if (_audioReady) return;
     _audioReady = true;
     initAudio();
-    startMusic();
+    startMusic(G.state === 'playing' ? 'L' + G.level : 'menu');
     window.removeEventListener('keydown', _onFirstGesture);
     window.removeEventListener('pointerdown', _onFirstGesture);
   }
@@ -186,10 +190,11 @@ async function init() {
   });
   on('coreExposed', () => { showToast('裝甲解除 — 核心暴露！', '#ff5544'); screenShake(5); });
   on('bossSpawn', () => {
+    startMusic('boss', G.level);
     const bn = BOSS_NAMES[G.level - 1] || { name: 'BOSS', kind: '' };
     showToast(`⚠ ${bn.name}（${bn.kind}）— 先擊破發光弱點`, '#ff5544');
   });
-  on('enrage', () => { screenShake(4); sfx('enrage'); }); // 血條變黃 + 機身變紅在 bosses.js
+  on('enrage', () => { screenShake(4); sfx('enrage'); setMusicIntensity(1); }); // 血條變黃 + 機身變紅在 bosses.js
   on('playerHit', () => sfx('hit'));                       // 扣命（護盾擋下不算）
 
   // 關卡完成回呼（waves.js 最後一波完成時呼叫）
@@ -263,6 +268,7 @@ async function init() {
     const bl = await import('./bullets.js');
     window.__findLock = bl.findLockTarget;
     window.__config = await import('./config.js');
+    window.__audio = await import('./audio.js'); // getMusicState() / getAudioState()
     window.__resetWaves = resetWaves;
     window.__jumpWave = debugJumpWave;
     window.__setEnvLevel = setEnvironmentLevel;

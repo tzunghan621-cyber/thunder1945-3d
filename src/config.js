@@ -15,7 +15,7 @@ export const PLAYER = {
   bulletLifetime: 90,  // 導引飛彈生命（幀）
 };
 
-// M10 雙武器 ①機砲：常駐自動射擊、直線飛（瞄準 = 開飛機對準），低傷害、清雜兵。
+// M10 雙武器 ①機砲：常駐自動射擊、直線飛（瞄準 = 開飛機對準 + 小角度瞄準輔助），清雜兵用。
 // 玩家唯一的「瞄準技術」來源：機頭對準敵機。準星（gun reticle）畫出彈道落點。
 export const GUN = {
   interval: [6, 6, 5, 4],   // 射擊間隔（幀，依火力等級 PW0-3）
@@ -24,8 +24,13 @@ export const GUN = {
   spread: 0.025,            // 外側彈道外擴（rad，三管時左右微散）
   speed: 9,                 // 彈速（world units / frame）
   life: 18,                 // 壽命（幀；射程 ≈ 160）
-  dmg: 0.5,                 // 單發傷害
-  radius: 0.5,              // 碰撞半徑（略寬容，chase cam 對準有難度）
+  dmg: [1.0, 0.75, 0.6, 0.6], // 單發傷害（依火力等級；M12：0.5 → 1.0）。多管時單發降低：
+                            // DPS ≈ PW0 10 / PW1 15 / PW2 22 / PW3 27（全 1.0 時 PW3 會到 45，boss 秒殺）
+  radius: 0.9,              // 碰撞半徑（M12：0.5 → 0.9，chase cam 看不出遠近，判定要寬容）
+  // 瞄準輔助（M12）：機頭 ±assistDeg 內最接近準星中心的敵機 → 彈道修正朝它飛（射擊遊戲常見的輔助）。
+  // 仍需要「大致對準」：圓錐外的敵機照樣打不到。
+  assistCos: 0.9925,        // cos(7°)
+  assistRange: 140,
   maxCount: 160,            // InstancedMesh 上限
   rapidMul: 0.5,            // RAPID 道具期間射擊間隔倍率
 };
@@ -571,12 +576,12 @@ export const ENEMY_BULLET = {
 // fire: single 單發 / spread 三向扇 / burst 連發 / ring 環形
 // enrage: 殘血狂暴模式（hp ≤ 30% 觸發，換用更兇的彈型）
 export const BOSS_MODES = {
-  1: { hp: 180, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
-  2: { hp: 220, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
-  3: { hp: 300, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } }, // 航母（M11 由 L4 移來）
-  4: { hp: 300, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } }, // 轟炸機（M11 由 L3 移來）
-  5: { hp: 450, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
-  6: { hp: 450, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
+  1: { hp: 240, move: 'sine',    fire: 'single', sineAmp: 12, sineFreq: 0.02, fireInterval: 45, bulletSpeed: 4, enrage: { fire: 'spread', spreadCount: 3, spreadAngle: 0.22 } },
+  2: { hp: 300, move: 'sine',    fire: 'spread', sineAmp: 16, sineFreq: 0.025, fireInterval: 40, bulletSpeed: 4.5, spreadAngle: 0.22, spreadCount: 3, enrage: { fire: 'spread', spreadCount: 5, spreadAngle: 0.18 } },
+  3: { hp: 420, move: 'circle',  fire: 'spread', radius: 8, freq: 0.02, fireInterval: 40, bulletSpeed: 5, spreadAngle: 0.2, spreadCount: 4, enrage: { fire: 'ring', ringCount: 8 } }, // 航母（M11 由 L4 移來）
+  4: { hp: 340, move: 'figure8', fire: 'burst',  amp: 14, freq: 0.03, fireInterval: 35, bulletSpeed: 5, burstCount: 3, burstGap: 8, enrage: { fire: 'burst', burstCount: 5 } }, // 轟炸機（M11 由 L3 移來）
+  5: { hp: 600, move: 'figure8', fire: 'ring',   amp: 4, freq: 0.035, fireInterval: 50, bulletSpeed: 5.5, ringCount: 8, enrage: { fire: 'ring', ringCount: 12 } },
+  6: { hp: 620, move: 'circle',  fire: 'burst',  radius: 20, freq: 0.025, fireInterval: 30, bulletSpeed: 6, burstCount: 4, burstGap: 6, enrage: { fire: 'burst', burstCount: 6 } },
 };
 
 // L5 要塞門：固定建築持續朝玩家推進（飛機不能懸停，門會逼過來）。
@@ -635,16 +640,18 @@ export const COMBO = {
   activeZ: 150,  // M10：只有射程內有敵機時 combo 才倒數（波間空檔不再吃掉 combo）
 };
 
-// 道具（擊落掉落）。M10：不再自動飛向玩家——隨世界漂來、近距離才吸附，要主動飛過去拿。
+// 道具（擊落掉落）。M12：改回「送上來」——先彈出一下讓玩家看到是什麼，再加速飛向玩家，一定吃得到。
+// （M10 曾改成「隨世界漂來、近距才吸附」，實測 chase cam 下對不準 → 幾乎吃不到，玩家回饋後撤回）
 export const POWERUP = {
   dropRate: 0.2,     // 擊落掉落機率（boss 弱點必掉 power）
-  drift: 0.7,        // 朝 -z 漂移速度（跟世界一起過來）
-  magnetRadius: 6,   // 吸附半徑
-  magnetSpeed: 1.2,  // 吸附速度
+  popFrames: 24,     // 掉落後先往上彈、原地展示的幀數
+  homeSpeed: 0.5,    // 開始飛向玩家的速度（world units / frame）
+  homeAccel: 0.06,   // 每幀加速（越飛越快，約 1 秒內送到）
+  homeMax: 3.2,
   types: ['power', 'shield', 'rapid'],
-  power:  { radius: 0.9, color: 0x44ff88 }, // 火力升級（機砲管數 + 鎖定數，上限 3 級；死亡 -1 級）
-  shield: { radius: 0.9, color: 0x44aaff }, // 護盾（擋一次撞擊）
-  rapid:  { radius: 0.9, color: 0xffcc44 }, // 機砲射速 ×2，10s
+  power:  { radius: 1.2, color: 0x44ff88, label: 'P' }, // 火力升級（機砲管數 + 鎖定數，上限 3 級；被擊落 -1 級）
+  shield: { radius: 1.2, color: 0x44aaff, label: 'S' }, // 護盾（擋一次撞擊）
+  rapid:  { radius: 1.2, color: 0xffcc44, label: 'R' }, // 機砲射速 ×2，10s
   rapidDuration: 600,
 };
 
